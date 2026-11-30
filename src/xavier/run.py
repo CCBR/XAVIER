@@ -55,7 +55,9 @@ def run(sub_args):
     if sub_args.runmode == "init":
         print("--Initializing")
         input_files = init(
-            repo_path=git_repo, output_path=sub_args.output, links=_input_links(sub_args)
+            repo_path=git_repo,
+            output_path=sub_args.output,
+            links=_input_links(sub_args),
         )
 
     # Required Step. Setup pipeline for execution,

@@ -4,12 +4,14 @@ from pathlib import Path
 
 import pytest
 
-
 MODULE_PATH = (
     Path(__file__).resolve().parents[1] / "workflow" / "scripts" / "fastq_units.py"
 )
 TRIM_MAP_RULES = (
-    Path(__file__).resolve().parents[1] / "workflow" / "rules" / "trim_map_preprocess.smk"
+    Path(__file__).resolve().parents[1]
+    / "workflow"
+    / "rules"
+    / "trim_map_preprocess.smk"
 )
 GERMLINE_RULES = (
     Path(__file__).resolve().parents[1] / "workflow" / "rules" / "germline.smk"
@@ -191,9 +193,10 @@ def test_fastq_unit_rules_have_explicit_cluster_resources():
             "time": "24:00:00",
             "mem": "64G",
         }
-        assert cluster_config["markduplicates"] == cluster_config[
-            "markduplicates_fastq_units"
-        ]
+        assert (
+            cluster_config["markduplicates"]
+            == cluster_config["markduplicates_fastq_units"]
+        )
 
 
 def test_markduplicates_metrics_are_retained_qc():

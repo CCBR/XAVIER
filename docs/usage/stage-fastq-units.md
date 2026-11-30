@@ -70,16 +70,16 @@ read groups are preserved.
 
 Create a tab-delimited manifest with one row per R1/R2 FASTQ pair.
 
-| Column | Required | BAM tag | Description |
-|---|---:|---|---|
-| `sample` | yes | `SM` | Biological sample ID. All units from the same sample share this value. |
-| `library` | yes | `LB` | Physical library or capture prep. Re-sequenced units from the same prep should share this value. |
-| `unit` | yes | default `ID` and `PU` | Stable sequencing-unit name. This must be unique in the manifest. |
-| `r1` | yes |  | Path to the R1 FASTQ. Relative paths are resolved from the manifest directory. |
-| `r2` | yes |  | Path to the R2 FASTQ. Relative paths are resolved from the manifest directory. |
-| `rgid` | no | `ID` | Read-group ID. Defaults to `unit`. |
-| `rgpu` | no | `PU` | Platform unit. Defaults to `unit`. |
-| `rgpl` | no | `PL` | Sequencing platform. Defaults to `ILLUMINA`. |
+| Column    | Required | BAM tag               | Description                                                                                      |
+| --------- | -------: | --------------------- | ------------------------------------------------------------------------------------------------ |
+| `sample`  |      yes | `SM`                  | Biological sample ID. All units from the same sample share this value.                           |
+| `library` |      yes | `LB`                  | Physical library or capture prep. Re-sequenced units from the same prep should share this value. |
+| `unit`    |      yes | default `ID` and `PU` | Stable sequencing-unit name. This must be unique in the manifest.                                |
+| `r1`      |      yes |                       | Path to the R1 FASTQ. Relative paths are resolved from the manifest directory.                   |
+| `r2`      |      yes |                       | Path to the R2 FASTQ. Relative paths are resolved from the manifest directory.                   |
+| `rgid`    |       no | `ID`                  | Read-group ID. Defaults to `unit`.                                                               |
+| `rgpu`    |       no | `PU`                  | Platform unit. Defaults to `unit`.                                                               |
+| `rgpl`    |       no | `PL`                  | Sequencing platform. Defaults to `ILLUMINA`.                                                     |
 
 `sample`, `library`, `unit`, `rgid`, `rgpu`, and `rgpl` may contain only
 letters, numbers, `.`, `_`, or `-`. Keeping these values path-safe also keeps

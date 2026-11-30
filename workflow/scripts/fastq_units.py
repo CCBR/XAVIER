@@ -1,7 +1,6 @@
 import csv
 import os
 
-
 REQUIRED_COLUMNS = {"sample", "library", "unit", "r1", "r2"}
 DEFAULT_PLATFORM = "ILLUMINA"
 

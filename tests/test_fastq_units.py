@@ -81,7 +81,6 @@ def test_read_manifest_rejects_empty_manifest(tmp_path):
         read_manifest(manifest)
 
 
-
 @pytest.mark.parametrize("field", ["sample", "library", "unit", "r1", "r2"])
 def test_read_manifest_rejects_blank_required_values(tmp_path, field):
     values = {
@@ -261,7 +260,6 @@ def test_stage_units_reports_progress_messages(tmp_path):
     ]
 
 
-
 def test_stage_fastq_units_slurm_submits_local_stage_command(
     tmp_path,
     monkeypatch,
@@ -337,7 +335,6 @@ def test_stage_fastq_units_slurm_submits_local_stage_command(
         "Submitted FASTQ unit staging job: 12345\n"
         f"Progress log: {tmp_path / 'stage-fastq-units-12345.log'}\n"
     )
-
 
 
 def test_stage_units_rejects_mismatched_mate_counts(tmp_path):
@@ -435,8 +432,7 @@ def test_add_fastq_unit_rawdata_information_marks_paired_manifest_mode(tmp_path)
     write_fastq(r2, "r2")
     manifest = tmp_path / "fastq_units.tsv"
     manifest.write_text(
-        "sample\tlibrary\tunit\tr1\tr2\n"
-        f"T_001\tT_001_lib1\tT_001.L1\t{r1}\t{r2}\n"
+        "sample\tlibrary\tunit\tr1\tr2\n" f"T_001\tT_001_lib1\tT_001.L1\t{r1}\t{r2}\n"
     )
     config = {"project": {}, "input_params": {}}
 

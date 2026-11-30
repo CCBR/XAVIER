@@ -10,7 +10,6 @@ import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-
 REQUIRED_COLUMNS = {"sample", "library", "unit", "r1", "r2"}
 DEFAULT_PLATFORM = "ILLUMINA"
 DEFAULT_STAGE_JOB_NAME = "xavier:stage-fastq-units"
@@ -60,7 +59,6 @@ def _require_safe_identifier(field, value, line_number):
         )
 
 
-
 def count_fastq_records(path):
     line_count = 0
     with gzip.open(path, "rt") as handle:
@@ -77,7 +75,6 @@ def count_fastq_records(path):
     if line_count % 4 != 0:
         raise ValueError(f"{path}: FASTQ file has an incomplete record")
     return line_count // 4
-
 
 
 def sha256_file(path):
@@ -243,9 +240,7 @@ def validate_units(units, collect_stats=True, progress=_noop_progress):
         for source in (unit.r1, unit.r2):
             source_path = str(Path(source).resolve(strict=False))
             if source_path in seen_sources:
-                raise ValueError(
-                    f"FASTQ file is used by more than one unit: {source}"
-                )
+                raise ValueError(f"FASTQ file is used by more than one unit: {source}")
             seen_sources[source_path] = unit.unit
         if Path(unit.r1).resolve(strict=False) == Path(unit.r2).resolve(strict=False):
             raise ValueError(f"{unit.unit}: r1 and r2 must be different files")

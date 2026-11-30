@@ -1,7 +1,6 @@
 import subprocess
 from pathlib import Path
 
-
 SNAKEFILE = Path(__file__).resolve().parents[1] / "workflow" / "Snakefile"
 
 
