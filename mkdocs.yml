@@ -74,6 +74,7 @@ markdown_extensions:
 nav:
   - About: index.md
   - Command Line:
+      - xavier stage-fastq-units: usage/stage-fastq-units.md
       - xavier run: usage/run.md
       - xavier unlock: usage/unlock.md
       - xavier cache: usage/cache.md

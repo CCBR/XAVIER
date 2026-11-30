@@ -1,5 +1,13 @@
 ## XAVIER development version
 
+- Added lane-aware FASTQ unit support with the `xavier stage-fastq-units` subcommand and `xavier run --fastq-units` input mode, including TSV manifest validation for sample, library, unit, FASTQ, and optional read-group metadata. (#202, samarth8392)
+- Added FASTQ unit workflow rules that trim, QC, and align each sequencing unit independently with unit-specific read groups, then merge unit BAMs by sample for sample-level duplicate marking and BQSR. (#202, samarth8392)
+- Switched preprocessing from `samblaster` duplicate marking to GATK `MarkDuplicates` and preserved duplicate metrics as workflow outputs. (#202, samarth8392)
+- Added per-unit `fc_lane`, FastQ Screen, and Kraken QC outputs to keep contamination and lane-level QC visible in MultiQC for FASTQ-unit runs. (#202, samarth8392)
+- Added explicit scratch temporary-directory setup for preprocessing and variant-calling rules so Java/GATK tools use the configured tmp location, `/lscratch/$SLURM_JOBID`, or `/dev/shm` with per-job cleanup. (#202, samarth8392)
+- Mitigated a Control-FREEC pass2 `std::length_error` by no longer forcing `minimalSubclonePresence = 30` in the Sequenza-tuned FREEC config. (#202, samarth8392)
+- Added CLI, FASTQ-unit manifest, workflow expansion, and cleanup tests, plus usage documentation for FASTQ-unit staging and execution. (#202, samarth8392)
+
 ## XAVIER 3.3.0
 
 - Pin `ccbr_tools` to v0.7. (#191, @kelly-sovacool)
