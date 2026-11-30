@@ -26,6 +26,13 @@ from ccbr_tools.pipeline.cache import image_cache
 
 # Local imports
 from .util import get_version, xavier_base
+from .fastq_units import add_fastq_unit_rawdata_information
+
+
+def _input_links(sub_args):
+    if getattr(sub_args, "fastq_units", None):
+        return []
+    return sub_args.input
 
 
 def run(sub_args):
@@ -48,7 +55,7 @@ def run(sub_args):
     if sub_args.runmode == "init":
         print("--Initializing")
         input_files = init(
-            repo_path=git_repo, output_path=sub_args.output, links=sub_args.input
+            repo_path=git_repo, output_path=sub_args.output, links=_input_links(sub_args)
         )
 
     # Required Step. Setup pipeline for execution,
@@ -65,7 +72,7 @@ def run(sub_args):
         repo_path=git_repo,
         output_path=sub_args.output,
         create_nidap_folder_YN=create_nidap_folder_YN,
-        links=sub_args.input,
+        links=_input_links(sub_args),
     )
 
     # Required Step. Resolve docker/singularity bind
@@ -356,7 +363,7 @@ def setup(sub_args, repo_path, output_path, create_nidap_folder_YN="no", links=[
     # Global config file for pipeline, config.json
     config = join_jsons(required.values())  # uses templates in the rna-seek repo
     config = add_user_information(config)
-    config = add_rawdata_information(sub_args, config, ifiles)
+    config = add_run_rawdata_information(sub_args, config, ifiles)
 
     # Resolves if an image needs to be pulled from an OCI registry or
     # a local SIF generated from the rna-seek cache subcommand exists
@@ -595,6 +602,12 @@ def add_user_information(config):
     config["project"]["username"] = username
 
     return config
+
+
+def add_run_rawdata_information(sub_args, config, ifiles):
+    if getattr(sub_args, "fastq_units", None):
+        return add_fastq_unit_rawdata_information(config, sub_args.fastq_units)
+    return add_rawdata_information(sub_args, config, ifiles)
 
 
 def add_rawdata_information(sub_args, config, ifiles):
