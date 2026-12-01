@@ -303,5 +303,25 @@
         "threads": "8",
         "mem": "32G",
         "time": "2-00:00:00"
+    },
+    "aggregate_qc_metrics": {
+        "threads": "4",
+        "mem": "8G",
+        "time": "4:00:00"
+    },
+    "render_qc_report": {
+        "threads": "2",
+        "mem": "8G",
+        "time": "2:00:00"
+    },
+    "render_somatic_report": {
+        "threads": "2",
+        "mem": "32G",
+        "time": "4:00:00"
+    },
+    "build_report_gateway": {
+        "threads": "2",
+        "mem": "4G",
+        "time": "1:00:00"
     }
 }
