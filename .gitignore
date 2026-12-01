@@ -169,3 +169,6 @@ test.sh
 
 # bash history files
 **/.koparde*
+
+# output of docker/ccbr_pipeline_report/smoke_test.sh
+docker/*/smoke_test.html
