@@ -7,6 +7,7 @@
 - Added explicit scratch temporary-directory setup for preprocessing and variant-calling rules so Java/GATK tools use the configured tmp location, `/lscratch/$SLURM_JOBID`, or `/dev/shm` with per-job cleanup. (#202, samarth8392)
 - Mitigated a Control-FREEC pass2 `std::length_error` by no longer forcing `minimalSubclonePresence = 30` in the Sequenza-tuned FREEC config. (#202, samarth8392)
 - Added CLI, FASTQ-unit manifest, workflow expansion, and cleanup tests, plus usage documentation for FASTQ-unit staging and execution. (#202, samarth8392)
+- Added a `final_report/` folder with an interactive QC report, a cohort somatic variant report, and a landing page that also links the MultiQC report. Report rules in `workflow/rules/report.smk` use `nciccbr/xavier_report:v1-dev`. The report image recipe is maintained in `docker/ccbr_pipeline_report/`. (samarth8392)
 
 ## XAVIER 3.3.0
 
