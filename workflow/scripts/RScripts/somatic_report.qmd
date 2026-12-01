@@ -181,11 +181,12 @@ compute_caller_count <- function(set_value) {
 }
 
 make_dt <- function(
-    df,
-    page_len = 10,
-    highlight_high_snv_rows = FALSE,
-    highlight_intersection_set_rows = FALSE,
-    highlight_caller_count_rows = FALSE) {
+  df,
+  page_len = 10,
+  highlight_high_snv_rows = FALSE,
+  highlight_intersection_set_rows = FALSE,
+  highlight_caller_count_rows = FALSE
+) {
   row_callback_lines <- character(0)
   hidden_targets <- integer(0)
 
@@ -292,13 +293,14 @@ format_filtered_maf_table <- function(maf_obj) {
 }
 
 collapsible_table <- function(
-    df,
-    title = "Show table",
-    page_len = 10,
-    description = NULL,
-    highlight_high_snv_rows = FALSE,
-    highlight_intersection_set_rows = FALSE,
-    highlight_caller_count_rows = FALSE) {
+  df,
+  title = "Show table",
+  page_len = 10,
+  description = NULL,
+  highlight_high_snv_rows = FALSE,
+  highlight_intersection_set_rows = FALSE,
+  highlight_caller_count_rows = FALSE
+) {
   body_children <- list()
 
   if (!is.null(description) && nzchar(description)) {

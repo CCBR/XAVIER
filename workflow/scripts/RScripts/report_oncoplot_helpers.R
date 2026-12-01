@@ -210,8 +210,6 @@ alter_fun <- list(
 )
 
 
-
-
 createMatCHM <- function(m, g = NULL, chatty = TRUE, add_missing = FALSE, COSMIC = FALSE, CLINVAR = FALSE, includeSilent = F) {
   # browser()
   if (is.null(g)) {
@@ -369,7 +367,6 @@ createMatCHM <- function(m, g = NULL, chatty = TRUE, add_missing = FALSE, COSMIC
 }
 
 
-
 renamefxn <- function(x) {
   x1 <- ifelse(grepl("frame shift", x, ignore.case = T), gsub("frame shift", "Frameshift", x, ignore.case = T), x)
 
@@ -391,8 +388,6 @@ renamefxn <- function(x) {
 
   return(x1)
 }
-
-
 
 
 renameoncomat <- function(dt) {
