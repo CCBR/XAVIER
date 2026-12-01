@@ -1,0 +1,62 @@
+---
+title: "ccbr_xavier_report smoke test"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    embed-resources: true
+---
+
+Each section exercises one part of the image. The render fails if any is broken.
+
+```{r setup}
+#| include: false
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+for (pkg in c("dplyr", "DT", "plotly", "htmltools", "bslib", "maftools", "ComplexHeatmap")) {
+  library(pkg, character.only = TRUE)
+}
+```
+
+## Interactive chart in a full-screen card
+
+```{r plotly-card}
+p <- plot_ly(mtcars, x = ~wt, y = ~mpg, color = ~ factor(cyl), type = "scatter", mode = "markers")
+htmltools::browsable(bslib::card(bslib::card_body(p), full_screen = TRUE))
+```
+
+## Interactive table
+
+```{r dt}
+datatable(head(mtcars, 20), extensions = "Buttons", options = list(dom = "Bfrtip", buttons = c("copy", "csv")))
+```
+
+## maftools summary (static plot, needs fonts and a PNG device)
+
+```{r maftools}
+#| fig-width: 10
+#| fig-height: 6
+laml <- read.maf(system.file("extdata", "tcga_laml.maf.gz", package = "maftools"), verbose = FALSE)
+plotmafSummary(laml, addStat = "median", dashboard = TRUE)
+```
+
+## ComplexHeatmap oncoplot
+
+```{r oncoprint}
+#| fig-width: 10
+#| fig-height: 5
+genes <- head(getGeneSummary(laml)$Hugo_Symbol, 8)
+mat <- as.matrix(table(laml@data$Hugo_Symbol, laml@data$Tumor_Sample_Barcode)[genes, ] > 0)
+mat[] <- ifelse(mat, "MUT", "")
+draw(
+  oncoPrint(mat,
+    alter_fun = list(
+      background = function(x, y, w, h) grid::grid.rect(x, y, w * 0.9, h * 0.9, gp = grid::gpar(fill = "#cccccc", col = NA)),
+      MUT = function(x, y, w, h) grid::grid.rect(x, y, w * 0.9, h * 0.9, gp = grid::gpar(fill = "#377EB8", col = NA))
+    ),
+    col = c(MUT = "#377EB8")
+  ),
+  heatmap_legend_side = "bottom"
+)
+```
+
+`r paste0("SMOKE_", "TEST_", "RENDERED: ", nrow(laml@data), " variants")`

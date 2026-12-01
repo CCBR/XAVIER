@@ -74,7 +74,7 @@ rule mutect2_filter:
         ver_gatk = config['tools']['gatk4']['version'],
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'mutect2_filter',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     threads: 2
     envmodules:
         config['tools']['gatk4']['modname'],
@@ -152,7 +152,7 @@ rule somatic_merge_callers:
         variantsargs = lambda w: [merge_callers_args[w.samples]],
         ver_gatk = config['tools']['gatk3']['version'],
         rname = 'MergeSomaticCallers',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     threads: 4
     envmodules:
         config['tools']['gatk3']['modname']
