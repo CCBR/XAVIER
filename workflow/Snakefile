@@ -526,6 +526,7 @@ rule all:
         # os.path.join(output_qcdir,"raw_variants.het"),
         # os.path.join(output_qcdir,"raw_variants.variant_calling_detail_metrics"),
         os.path.join(output_qcdir,"finalQC","MultiQC_Report.html"),
+        os.path.join(BASEDIR,"final_report","index.html"),
 
         # expand(os.path.join(output_qcdir,"{samples}.germline.bcftools_stats.txt"), samples=samples),
         # expand(os.path.join(output_qcdir,"{samples}.germline.eval.grp"), samples=samples),
@@ -540,6 +541,7 @@ include: "rules/trim_map_preprocess.smk"
 include: "rules/germline.smk"
 include: "rules/qc.smk"
 include: "rules/somatic_snps.common.smk"
+include: "rules/report.smk"
 
 if 'CNV_CALLING' in config['input_params']:
     if config['input_params']['CNV_CALLING'].lower() in ['true','t','yes']:
