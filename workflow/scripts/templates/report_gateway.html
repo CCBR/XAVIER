@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>XAVIER Run Reports</title>
+  <link rel="stylesheet" href="__STYLE_HREF__" />
+</head>
+<body>
+  <header class="topbar">
+    <nav class="nav" aria-label="Report navigation">
+      <div class="brand-group">
+        <a class="brand-logo-link" href="#home" aria-label="Go to XAVIER report index">
+          <img class="brand-logo" src="__LOGO_HREF__" alt="XAVIER logo" />
+        </a>
+      </div>
+      <span class="current-report" id="currentReport" aria-live="polite">Run overview</span>
+      <div class="nav-links">
+        <a class="nav-link" href="#home">Back to Index</a>
+        <details class="dropdown" id="reportDropdown">
+          <summary class="menu-btn">Open Report Pages</summary>
+          <div class="menu" aria-label="Reports">__NAV_DROPDOWN__</div>
+        </details>
+      </div>
+    </nav>
+  </header>
+
+  <main class="wrap" id="gatewayHome">
+    <p class="route-error" id="routeError" role="alert" hidden></p>
+    <section class="hero" id="home">
+      <h1>XAVIER Post-run Analysis Portal</h1>
+      <p class="sub">__INTRO_TEXT__</p>
+      __RUN_CONTEXT_HTML__
+      __DOWNLOAD_BUTTONS_HTML__
+    </section>
+
+
+    <section class="section" id="reports">
+      <div class="section-heading">
+        <h2>Reports</h2>
+        <a class="section-link" href="#samples">View sample summary</a>
+      </div>
+      <div class="grid">__CARDS_HTML__</div>
+    </section>
+
+    <section class="section" id="samples">
+      <h2>Sample Summary</h2>
+      __SAMPLE_SUMMARY_HTML__
+    </section>
+
+    <footer class="site-footer">
+      <p><strong>XAVIER</strong> — eXome Analysis and Variant explorER</p>
+      <nav class="footer-links" aria-label="Project links">
+        <a href="https://github.com/CCBR/XAVIER" target="_blank" rel="noopener noreferrer">XAVIER on GitHub</a>
+        <a href="https://ccbr.github.io/XAVIER" target="_blank" rel="noopener noreferrer">XAVIER Documentation</a>
+        <a href="https://github.com/CCBR" target="_blank" rel="noopener noreferrer">CCBR on GitHub</a>
+      </nav>
+    </footer>
+  </main>
+
+  <main class="report-view" id="reportView" aria-label="Selected report" hidden>
+    <iframe class="report-frame" id="reportFrame" title="Selected XAVIER report" allowfullscreen></iframe>
+  </main>
+
+  <noscript><p class="noscript-note">JavaScript is disabled. Report links open the native HTML directly.</p></noscript>
+  <script>
+    (function () {
+      const dropdown = document.getElementById('reportDropdown');
+      const home = document.getElementById('gatewayHome');
+      const viewer = document.getElementById('reportView');
+      const frame = document.getElementById('reportFrame');
+      const current = document.getElementById('currentReport');
+      const error = document.getElementById('routeError');
+      const reports = new Map();
+      let loadedReport = '';
+      dropdown.querySelectorAll('a[data-report]').forEach(function (link) {
+        reports.set(link.dataset.report, link);
+      });
+
+      function route() {
+        const isReport = location.hash.startsWith('#report=');
+        const key = isReport ? location.hash.slice('#report='.length) : '';
+        const report = reports.get(key);
+        const active = Boolean(report);
+        dropdown.open = false;
+        home.hidden = active;
+        viewer.hidden = !active;
+        document.body.classList.toggle('report-active', active);
+        current.textContent = active ? report.dataset.title : 'Run overview';
+        document.title = active ? report.dataset.title + ' | XAVIER Run Reports' : 'XAVIER Run Reports';
+        error.hidden = !isReport || active;
+        error.textContent = error.hidden ? '' : 'This report is not available in this package. Choose an available report below.';
+        reports.forEach(function (link) {
+          if (link === report) link.setAttribute('aria-current', 'page');
+          else link.removeAttribute('aria-current');
+        });
+        if (active) {
+          frame.title = report.dataset.title;
+          if (loadedReport !== key) {
+            // Only the gateway hash should add a browser-history entry.
+            frame.contentWindow.location.replace(report.href);
+            loadedReport = key;
+          }
+        } else if (loadedReport) {
+          frame.contentWindow.location.replace('about:blank');
+          loadedReport = '';
+        }
+      }
+
+      document.addEventListener('click', function (e) {
+        if (!dropdown.contains(e.target)) dropdown.open = false;
+        const link = e.target.closest('a[data-report]');
+        if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) {
+          e.preventDefault();
+          location.hash = 'report=' + link.dataset.report;
+          dropdown.open = false;
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && dropdown.open) {
+          dropdown.open = false;
+          dropdown.querySelector('summary').focus();
+        }
+      });
+      window.addEventListener('hashchange', route);
+      route();
+    })();
+  </script>
+</body>
+</html>
