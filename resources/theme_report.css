@@ -1,0 +1,537 @@
+:root {
+  --xav-bg: #f4f7fb;
+  --xav-surface: #ffffff;
+  --xav-border: #dbe3ee;
+  --xav-text: #1f2937;
+  --xav-muted: #5f6b7a;
+  --xav-accent: #2f6ea6;
+  --xav-accent-soft: #eaf2fb;
+  --xav-shadow: 0 8px 24px rgba(24, 39, 75, 0.08);
+  --xav-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+html,
+body {
+  max-width: 100% !important;
+  overflow-x: hidden;
+  background: radial-gradient(1400px 500px at 10% -10%, #e8f0fb 0%, transparent 60%),
+              radial-gradient(1200px 500px at 100% -20%, #eef4ff 0%, transparent 55%),
+              var(--xav-bg);
+  color: var(--xav-text);
+  font-family: var(--xav-font-sans);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* Plotly sets inline SVG fonts separately from the surrounding report. */
+.js-plotly-plot text {
+  font-family: var(--xav-font-sans) !important;
+}
+
+#quarto-content,
+.quarto-container,
+.container-fluid,
+.container-xl,
+.container-lg,
+div.quarto-page-layout-full {
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 0 1.35rem;
+}
+
+div.column-body,
+div.column-page,
+div.column-screen,
+div.column-page-inset {
+  max-width: 100% !important;
+  width: 100% !important;
+}
+
+.plotly,
+.datatables,
+.html-widget {
+  width: 100% !important;
+}
+
+.plotly.html-widget {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+h1,
+h2,
+h3 {
+  color: #1f2d3d;
+  letter-spacing: 0.1px;
+}
+
+h2 {
+  margin-top: 2.1rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid rgba(47, 110, 166, 0.18);
+}
+
+h3 {
+  margin-top: 1.25rem;
+}
+
+p {
+  color: var(--xav-text);
+  line-height: 1.55;
+}
+
+pre {
+  padding: 1rem;
+  overflow-x: auto;
+  border: 1px solid var(--xav-border);
+  border-radius: 6px;
+  background: var(--xav-accent-soft);
+  color: var(--xav-text);
+}
+
+code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+:not(pre) > code:not(.sourceCode) {
+  padding: 0.12em 0.35em;
+  border: 1px solid var(--xav-border);
+  border-radius: 4px;
+  background: var(--xav-accent-soft);
+  color: var(--xav-text);
+  overflow-wrap: anywhere;
+}
+
+pre code {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.report-inputs table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.report-inputs col:first-child { width: 25% !important; }
+.report-inputs col:last-child { width: 75% !important; }
+
+.report-inputs td code {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* TOC card styling only; keep default static layout behavior */
+#TOC,
+#quarto-sidebar nav[role="doc-toc"],
+#quarto-margin-sidebar nav[role="doc-toc"],
+.sidebar nav[role="doc-toc"] {
+  border: 1px solid var(--xav-border);
+  border-radius: 12px;
+  padding: 0.8rem 0.9rem;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+#TOC,
+#quarto-sidebar nav[role="doc-toc"],
+#quarto-margin-sidebar nav[role="doc-toc"],
+.sidebar nav[role="doc-toc"] {
+  position: static !important;
+  top: auto;
+  max-height: calc(100vh - 1.8rem);
+  overflow-y: auto;
+}
+
+/* Metric cards */
+.metric-card {
+  border: 1px solid var(--xav-border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin: 7px;
+  text-align: center;
+  display: inline-block;
+  min-width: 145px;
+  background: var(--xav-surface);
+  box-shadow: var(--xav-shadow);
+}
+
+.card-value {
+  font-size: 1.95em;
+  font-weight: 700;
+  color: #1f2d3d;
+}
+
+.card-label {
+  font-size: 0.82em;
+  color: var(--xav-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+
+.flag-warn {
+  background: #fff6df;
+  border-color: #efcc7a;
+}
+
+.flag-fail {
+  background: #fdebec;
+  border-color: #e49a9f;
+}
+
+.flag-ok {
+  background: #eaf7ef;
+  border-color: #9fd0b1;
+}
+
+/* bslib cards used by dashboards */
+.card {
+  border: 1px solid var(--xav-border) !important;
+  border-radius: 14px !important;
+  background: var(--xav-surface) !important;
+  box-shadow: var(--xav-shadow);
+}
+
+.card-body {
+  padding: 0.9rem 1rem !important;
+}
+
+.table-collapse {
+  border: 1px solid var(--xav-border);
+  border-radius: 12px;
+  background: var(--xav-surface);
+  box-shadow: var(--xav-shadow);
+  margin: 0.75rem 0 1rem;
+  overflow: hidden;
+}
+
+.table-collapse-summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.95rem 1.1rem;
+  font-weight: 600;
+  color: #1f2d3d;
+  background: linear-gradient(180deg, #f8fbff 0%, #eef5fc 100%);
+}
+
+.table-collapse-summary::-webkit-details-marker {
+  display: none;
+}
+
+.table-collapse-summary::before {
+  content: "+";
+  display: inline-block;
+  width: 1.1rem;
+  margin-right: 0.4rem;
+  font-weight: 700;
+}
+
+.table-collapse[open] .table-collapse-summary::before {
+  content: "-";
+}
+
+.table-collapse-body {
+  padding: 0.9rem 1rem 1rem;
+}
+
+.table-collapse-note {
+  margin-bottom: 0.85rem;
+  color: var(--xav-text);
+}
+
+/* DataTables polish */
+table.dataTable {
+  border-collapse: separate !important;
+  border-spacing: 0;
+  border: 1px solid var(--xav-border) !important;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+table.dataTable thead th {
+  background: var(--xav-accent-soft);
+  color: #1f2d3d;
+  border-bottom: 1px solid var(--xav-border) !important;
+  font-weight: 600;
+}
+
+table.dataTable tbody td {
+  border-bottom: 1px solid #edf2f8 !important;
+}
+
+div.dataTables_wrapper div.dataTables_filter input,
+div.dataTables_wrapper div.dataTables_length select {
+  border: 1px solid var(--xav-border);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* Quarto callout-like prose sections */
+.quarto-layout-row p {
+  max-width: 1100px;
+}
+
+/* Top-right GitHub logo button */
+#title-block-header .quarto-title-banner {
+  position: relative;
+}
+
+.xavier-github-link {
+  position: absolute;
+  top: 14px;
+  right: 24px;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--xav-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--xav-shadow);
+  text-decoration: none;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.xavier-github-link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(24, 39, 75, 0.14);
+}
+
+.xavier-github-logo {
+  height: 48px;
+  width: auto;
+  display: block;
+}
+
+.xavier-github-text {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1f2d3d;
+  letter-spacing: 0.2px;
+}
+
+@media (max-width: 900px) {
+  #quarto-sidebar-toc-left,
+  #quarto-sidebar,
+  #quarto-margin-sidebar,
+  .sidebar,
+  .column-sidebar,
+  #TOC,
+  #quarto-sidebar nav[role="doc-toc"],
+  #quarto-margin-sidebar nav[role="doc-toc"],
+  .sidebar nav[role="doc-toc"] {
+    position: static;
+    max-height: none;
+    overflow-y: visible;
+  }
+
+  .xavier-github-link {
+    top: 10px;
+    right: 14px;
+    padding: 6px 8px;
+  }
+
+  .xavier-github-logo {
+    height: 38px;
+  }
+
+  .xavier-github-text {
+    display: none;
+  }
+}
+
+/* ── Outer panel-tabset: report sections ─────────────────────────────── */
+.panel-tabset > .nav-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0;
+  border-bottom: none;
+  background: linear-gradient(180deg, #f0f6ff 0%, #e6f0fb 100%);
+  border: 1px solid var(--xav-border);
+  border-radius: 14px 14px 0 0;
+  padding: 6px 10px 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.panel-tabset > .nav-tabs .nav-item {
+  flex-shrink: 0;
+}
+
+.panel-tabset > .nav-tabs .nav-link {
+  position: relative;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--xav-muted);
+  font-weight: 500;
+  font-size: 0.9rem;
+  padding: 0.55rem 1.35rem 0.6rem;
+  white-space: nowrap;
+  letter-spacing: 0.15px;
+  transition: color 0.18s ease;
+}
+
+.panel-tabset > .nav-tabs .nav-link::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 10%;
+  right: 10%;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: transparent;
+  transition: background 0.18s ease;
+}
+
+.panel-tabset > .nav-tabs .nav-link:hover {
+  color: var(--xav-accent);
+  background: transparent;
+}
+
+.panel-tabset > .nav-tabs .nav-link:hover::after {
+  background: rgba(47, 110, 166, 0.3);
+}
+
+.panel-tabset > .nav-tabs .nav-link.active {
+  color: var(--xav-accent);
+  background: transparent;
+  font-weight: 700;
+}
+
+.panel-tabset > .nav-tabs .nav-link.active::after {
+  background: var(--xav-accent);
+}
+
+.panel-tabset > .tab-content {
+  border: 1px solid var(--xav-border);
+  border-top: none;
+  border-radius: 0 0 14px 14px;
+  background: var(--xav-surface);
+  padding: 1.4rem 1.5rem 1.2rem;
+  box-shadow: var(--xav-shadow);
+}
+
+/* ── Inner panel-tabset: sub-section tabs ────────────────────────────────── */
+.panel-tabset .panel-tabset > .nav-tabs {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--xav-border);
+  border-radius: 0;
+  padding: 0 0 0 2px;
+  gap: 4px;
+  flex-wrap: wrap;
+  overflow-x: visible;
+}
+
+.panel-tabset .panel-tabset > .nav-tabs .nav-link {
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 0.38rem 0.9rem;
+  color: var(--xav-muted);
+  border-radius: 6px 6px 0 0;
+  border: 1px solid transparent;
+  background: transparent;
+  white-space: nowrap;
+}
+
+.panel-tabset .panel-tabset > .nav-tabs .nav-link::after {
+  display: none;
+}
+
+.panel-tabset .panel-tabset > .nav-tabs .nav-link:hover {
+  color: var(--xav-accent);
+  background: var(--xav-accent-soft);
+  border-color: var(--xav-border) var(--xav-border) transparent;
+}
+
+.panel-tabset .panel-tabset > .nav-tabs .nav-link.active {
+  color: var(--xav-accent);
+  background: var(--xav-surface);
+  border-color: var(--xav-border) var(--xav-border) var(--xav-surface);
+  font-weight: 650;
+  margin-bottom: -2px;
+}
+
+.panel-tabset .panel-tabset > .tab-content {
+  border: none;
+  border-radius: 0;
+  padding: 1.2rem 0 0.5rem;
+  box-shadow: none;
+}
+
+.report-back-to-top {
+  display: flex;
+  justify-content: center;
+  margin: 2rem 0;
+}
+
+.report-back-to-top-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: 4px;
+  background: var(--xav-accent);
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.report-back-to-top-button:hover,
+.report-back-to-top-button:focus-visible {
+  background: var(--xav-text);
+  color: #fff;
+  text-decoration: none;
+}
+
+.report-back-to-top-button:focus-visible {
+  outline: 3px solid var(--xav-accent);
+  outline-offset: 3px;
+}
+
+/* Shared XAVIER footer; mirrors the final-report gateway footer. */
+.site-footer {
+  margin-top: 40px;
+  padding: 20px 0 24px;
+  border-top: 1px solid #dce3e9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  flex-wrap: wrap;
+  color: #566575;
+  font-size: 0.875rem;
+}
+.site-footer p { margin: 0; }
+.site-footer strong { color: #202d3a; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 14px;
+  border: 1px solid #dce3e9;
+  border-radius: 4px;
+  background: #fff;
+  color: #193e5b;
+  font-weight: 600;
+  text-decoration: none;
+}
+.footer-links a:hover { border-color: #245c86; background: #eaf0f5; color: #193e5b; text-decoration: none; }
