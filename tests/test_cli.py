@@ -1,8 +1,10 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
-from xavier.src.xavier.__main__ import main
+
+from xavier.src.xavier.__main__ import main, parsed_arguments
 from ccbr_tools.pipeline.util import get_hpcname
 from ccbr_tools.shell import exec_in_context, shell_run
 
@@ -65,8 +67,69 @@ def test_dryrun_targets():
                     "resources/SureSelect_mm10_sorted.bed"
                 ),
                 config_custom["input_params"]["EXOME_TARGETS"].endswith(
-                    "resources/Agilent_SSv8_allExons_hg38.bed"
+                    "resources/Agilent_SSv7_allExons_hg38.bed"
                 ),
                 not config_invalid,
             ]
         )
+
+
+def test_stage_fastq_units_help():
+    assert "stage-fastq-units" in shell_run("./bin/xavier stage-fastq-units --help")
+
+
+def test_stage_fastq_units_accepts_slurm_mode(tmp_path, monkeypatch):
+    manifest = tmp_path / "fastq_units.tsv"
+    manifest.write_text("sample\tlibrary\tunit\tr1\tr2\n")
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "xavier",
+            "stage-fastq-units",
+            "--manifest",
+            str(manifest),
+            "--outdir",
+            str(tmp_path / "staged"),
+            "--mode",
+            "slurm",
+            "--job-name",
+            "stage:test",
+        ],
+    )
+
+    args = parsed_arguments()
+
+    assert args.mode == "slurm"
+    assert args.job_name == "stage:test"
+
+
+def test_run_accepts_fastq_units_instead_of_input(tmp_path, monkeypatch):
+    manifest = tmp_path / "fastq_units.tsv"
+    manifest.write_text("sample\tlibrary\tunit\tr1\tr2\n")
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "xavier",
+            "run",
+            "--runmode",
+            "init",
+            "--fastq-units",
+            str(manifest),
+            "--output",
+            str(tmp_path / "out"),
+            "--genome",
+            "hg38",
+            "--tmp-dir",
+            "/lscratch/${SLURM_JOB_ID}",
+        ],
+    )
+
+    args = parsed_arguments()
+
+    assert args.input is None
+    assert args.fastq_units == str(manifest)
+    assert args.tmp_dir == "/lscratch/${SLURM_JOB_ID}"

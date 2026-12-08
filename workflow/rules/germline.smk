@@ -14,6 +14,8 @@ rule haplotypecaller:
     output:
         gzvcf = temp(os.path.join(output_germline_base,"gVCFs","{samples}.{chroms}.g.vcf.gz")),
         index = temp(os.path.join(output_germline_base,"gVCFs","{samples}.{chroms}.g.vcf.gz.tbi")),
+    wildcard_constraints:
+        samples = sample_wildcard,
     params:
         sample = "{samples}",
         genome = config['references']['GENOME'],

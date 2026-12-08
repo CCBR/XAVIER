@@ -13,6 +13,8 @@ xavier_output/
 ├── config
 ├── config.json  # config file for the run
 ├── fastqs
+├── final_report # start here: landing page and reports for the run
+├── final_report_<timestamp>.zip # zipped copy of final_report
 ├── germline
 ├── indels.vcf.gz[.tbi] # raw germline INDELs
 ├── input_files
@@ -146,6 +148,35 @@ logfiles/
 ├── snakemake.log.jobby
 └── snakemake.log.jobby.short
 ```
+
+### 5. `final_report`
+
+This folder is the place to start after a run. Open `index.html` in a browser: it is a landing page that links the three reports below and summarizes the samples in the run. The folder is self-contained, so it can be copied or shared on its own; a zipped copy is written next to it as `final_report_<timestamp>.zip`.
+
+```bash
+final_report/
+├── index.html            # landing page
+├── qc_report.html        # per-sample yield, read quality, mapping, duplication and target coverage
+├── somatic_report.html   # cohort summary of the merged somatic calls
+├── multiqc_report.html   # copy of QC/finalQC/MultiQC_Report.html
+├── assets/               # logo and stylesheet for the landing page
+└── data/
+    ├── qc_metrics.csv    # the table behind the QC report
+    ├── config.json       # the run configuration
+    └── pairs.tsv         # the pairs file, when one was provided
+```
+
+Notes on the QC report:
+
+- Yield and read quality come from FastQC on the final BAM, so they describe reads after trimming. "% reads with mean Q >= 30" is the share of reads whose mean base quality is at least 30.
+- Mean target coverage, "% target >= 30x" and median insert size come from Qualimap, run over the target regions with duplicates skipped.
+- "% reads on target" is the share of primary mapped reads that overlap a target interval.
+
+Notes on the somatic report:
+
+- It reads the merged MAF in `somatic_*/SNP_Indels/merged_somatic_variants/cohort_summary/`.
+- Variants are filtered to `t_depth >= 10` and `FILTER == PASS`. Summaries and oncoplots use non-synonymous variants.
+- Caller agreement is taken from the `set` column of the merged MAF.
 
 ## Tumor-normal pair
 
