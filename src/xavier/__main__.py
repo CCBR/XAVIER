@@ -45,14 +45,20 @@ from ccbr_tools.pipeline.cache import check_cache
 
 # Local imports
 from .run import init, setup, bind, dryrun, runner, run
+from .fastq_units import DEFAULT_STAGE_JOB_NAME, stage_fastq_units
 from .shells import bash
 from .options import genome_options
-from .gui import launch_gui
 from .util import xavier_base, get_version
 
 __version__ = get_version()
 __email__ = "ccbr@mail.nih.gov"
 __home__ = os.path.dirname(os.path.abspath(__file__))
+
+
+def launch_gui(sub_args):
+    from .gui import launch_gui as _launch_gui
+
+    _launch_gui()
 
 
 def unlock(sub_args):
@@ -214,6 +220,11 @@ def parsed_arguments():
                                 NOT support processing a mixture of FastQ files and
                                 BAM files.
                                 Example: --input tests/data/*.R?.fastq.gz
+          --fastq-units FASTQ_UNITS
+                                Tab-delimited staged FASTQ-unit manifest from
+                                xavier stage-fastq-units. Use this instead of --input
+                                when a biological sample has multiple lane or library
+                                FASTQ pairs that need separate read groups.
           --output OUTPUT
                                 Path to an output directory. This location is where
                                 the pipeline will create all of its output files, also
@@ -292,6 +303,46 @@ def parsed_arguments():
         description="",
     )
 
+    subparser_stage_fastq_units = subparsers.add_parser(
+        "stage-fastq-units",
+        help="Validate and stage lane-aware FASTQ units.",
+    )
+    subparser_stage_fastq_units.add_argument(
+        "--manifest",
+        required=True,
+        type=lambda file: permissions(parser, file, os.R_OK),
+        help="Tab-delimited FASTQ unit manifest.",
+    )
+    subparser_stage_fastq_units.add_argument(
+        "--outdir",
+        required=True,
+        type=lambda option: os.path.abspath(os.path.expanduser(option)),
+        help="Directory for normalized FASTQ unit symlinks and audit files.",
+    )
+    subparser_stage_fastq_units.add_argument(
+        "--force",
+        action="store_true",
+        default=False,
+        help="Overwrite existing staged symlinks and audit files.",
+    )
+    subparser_stage_fastq_units.add_argument(
+        "--mode",
+        default="local",
+        choices=["local", "slurm"],
+        help="Stage locally or submit the staging audit as a SLURM job.",
+    )
+    subparser_stage_fastq_units.add_argument(
+        "--job-name",
+        default=DEFAULT_STAGE_JOB_NAME,
+        help="SLURM job name for stage-fastq-units --mode slurm.",
+    )
+    subparser_stage_fastq_units.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Validate inputs and print planned outputs without writing files.",
+    )
+
     # Required Arguments
     # Input FastQ files
     subparser_run.add_argument(
@@ -304,12 +355,18 @@ def parsed_arguments():
     )
 
     # Input FastQ files
-    subparser_run.add_argument(
+    input_options = subparser_run.add_mutually_exclusive_group(required=True)
+    input_options.add_argument(
         "--input",
         # Check if the file exists and if it is readable
         type=lambda file: permissions(parser, file, os.R_OK),
-        required=True,
         nargs="+",
+        help=argparse.SUPPRESS,
+    )
+    input_options.add_argument(
+        "--fastq-units",
+        # Check if the file exists and if it is readable
+        type=lambda file: permissions(parser, file, os.R_OK),
         help=argparse.SUPPRESS,
     )
 
@@ -647,6 +704,7 @@ def parsed_arguments():
     subparser_unlock.set_defaults(func=unlock)
     subparser_cache.set_defaults(func=cache)
     subparser_gui.set_defaults(func=launch_gui)
+    subparser_stage_fastq_units.set_defaults(func=stage_fastq_units)
 
     # Parse command-line args
     args = parser.parse_args()

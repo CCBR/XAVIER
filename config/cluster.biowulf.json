@@ -23,6 +23,15 @@
         "time": "4:00:00"
     },
     "kraken": {
+        "threads": "24",
+        "mem": "64G"
+    },
+    "fastq_screen_fastq_unit": {
+        "threads": "24",
+        "mem": "16G"
+    },
+    "kraken_fastq_unit": {
+        "threads": "24",
         "mem": "64G"
     },
     "strelka": {
@@ -43,7 +52,6 @@
         "time": "16:00:00",
         "mem": "32G"
     },
-
     "vardict_filter": {
         "threads": "4",
         "time": "8:00:00",
@@ -54,19 +62,16 @@
         "time": "16:00:00",
         "mem": "32G"
     },
-
     "varscan_filter": {
         "threads": "4",
         "time": "8:00:00",
         "mem": "32G"
     },
-
     "somatic_merge_callers": {
         "threads": "16",
         "time": "18:00:00",
         "mem": "32G"
     },
-
     "sobdetect1": {
         "threads": "4",
         "time": "24:00:00",
@@ -87,12 +92,10 @@
         "time": "12:00:00",
         "mem": "32G"
     },
-
     "collectvariantcallmetrics": {
         "threads": "2",
         "time": "12:00:00"
     },
-
     "bam2fastq": {
         "threads": "32",
         "time": "12:00:00",
@@ -113,12 +116,21 @@
         "time": "24:00:00",
         "mem": "16G"
     },
+    "trimmomatic_fastq_unit": {
+        "threads": "24",
+        "time": "24:00:00",
+        "mem": "16G"
+    },
     "presort": {
         "threads": "32",
         "time": "24:00:00",
         "mem": "16G"
     },
     "bwa_mem": {
+        "threads": "24",
+        "mem": "100G"
+    },
+    "bwa_mem_fastq_unit": {
         "threads": "24",
         "mem": "100G"
     },
@@ -129,6 +141,16 @@
     "markdups": {
         "threads": "32",
         "time": "24:00:00"
+    },
+    "markduplicates": {
+        "threads": "4",
+        "time": "24:00:00",
+        "mem": "64G"
+    },
+    "markduplicates_fastq_units": {
+        "threads": "4",
+        "time": "24:00:00",
+        "mem": "64G"
     },
     "gatk_realign": {
         "threads": "2",
