@@ -6,15 +6,12 @@ from pathlib import Path
 
 import pytest
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def rule_text(path, name):
     text = (ROOT / path).read_text()
-    return re.search(
-        rf"(?ms)^rule {name}:.*?(?=^rule |^localrules:|\Z)", text
-    ).group()
+    return re.search(rf"(?ms)^rule {name}:.*?(?=^rule |^localrules:|\Z)", text).group()
 
 
 @pytest.mark.parametrize(
@@ -71,7 +68,17 @@ def test_bwa_thread_budget(tmp_path, cores, configured, expected_bwa, expected_s
 @pytest.mark.parametrize("pass_number", [1, 2])
 @pytest.mark.parametrize("threads", [1, 7])
 def test_freec_config_uses_allocated_threads(tmp_path, pass_number, threads):
-    args = [str(tmp_path), "lengths", "chroms", "tumor", "normal", "pileup", "fasta", "snps", "targets"]
+    args = [
+        str(tmp_path),
+        "lengths",
+        "chroms",
+        "tumor",
+        "normal",
+        "pileup",
+        "fasta",
+        "snps",
+        "targets",
+    ]
     if pass_number == 2:
         fit = tmp_path / "fit"
         fit.write_text("cellularity ploidy\n0.8 2\n")
@@ -79,7 +86,10 @@ def test_freec_config_uses_allocated_threads(tmp_path, pass_number, threads):
     subprocess.run(
         [
             "perl",
-            str(ROOT / f"workflow/scripts/make_freec_pass{pass_number}_exome_tn_config.pl"),
+            str(
+                ROOT
+                / f"workflow/scripts/make_freec_pass{pass_number}_exome_tn_config.pl"
+            ),
             *args,
             str(threads),
         ],
