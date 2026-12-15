@@ -1,6 +1,6 @@
 ## XAVIER development version
 
-- Align rule and SLURM CPU allocations with `cluster.json` and remove hard-coded tool thread counts. (#42, @copilot)
+- Align rule and SLURM CPU allocations with `cluster.json` and remove hard-coded tool thread counts. (Issue #42, @copilot)
 
 ## XAVIER 3.3.0
 

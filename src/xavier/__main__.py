@@ -507,7 +507,7 @@ def parsed_arguments():
         type=int,
         required=False,
         default=2,
-        help="Max number of threads for local processes. It is recommended \
+        help="Total number of cores available to a local run. It is recommended \
         setting this value to the maximum number of CPUs available on the host \
         machine, default: 2.",
     )
