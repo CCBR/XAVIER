@@ -1,5 +1,6 @@
 # Quality-control related rules
 rule fc_lane:
+    threads: rule_threads("fc_lane")
     """
     Quality-control step to get flowcell and lane information from FastQ file.
     FastQ files generated with older versions of Casava or downloaded from
@@ -60,7 +61,7 @@ rule fastq_screen:
         fastq_screen_config = config['references']['FASTQ_SCREEN_CONFIG'],
     envmodules: config['tools']['fastq_screen']['modname']
     container: config['images']['fastq_screen']
-    threads: 24
+    threads: rule_threads("fastq_screen")
     shell: """
     fastq_screen --conf {params.fastq_screen_config} \\
         --outdir {params.outdir} \\
@@ -99,7 +100,7 @@ rule kraken:
         config['tools']['kraken']['modname'],
         config['tools']['kronatools']['modname']
     container: config['images']['kraken']
-    threads: 24
+    threads: rule_threads("kraken")
     shell: """
     # Setups temporary directory for
     # intermediate files with built-in
@@ -139,7 +140,7 @@ rule fastqc_bam:
         outdir = output_qcdir,
         rname  = "fastqc_bam",
     message: "Running FastQC with {threads} threads on '{input}' input file"
-    threads: 8
+    threads: rule_threads("fastqc_bam")
     envmodules: config['tools']['fastqc']['modname']
     container: config['images']['fastqc']
     shell: """
@@ -151,6 +152,7 @@ rule fastqc_bam:
 
 localrules: reformat_targets_bed
 rule reformat_targets_bed:
+    threads: rule_threads("reformat_targets_bed")
     """
     Qualimap requires a 6-field BED file for coverage estimation.
     This rule ensures that the provided BED file will work with it.
@@ -204,7 +206,7 @@ rule qualimap_bamqc:
     message: "Running QualiMap BAM QC with {threads} threads on '{input}' input file"
     envmodules: config['tools']['qualimap']['modname']
     container: config['images']['qualimap']
-    threads: 8
+    threads: rule_threads("qualimap_bamqc")
     shell: """
     unset DISPLAY
     qualimap bamqc -bam {input.bam} \\
@@ -221,6 +223,7 @@ rule qualimap_bamqc:
 
 
 rule samtools_flagstats:
+    threads: rule_threads("samtools_flagstats")
     """
     Quality-control step to assess alignment quality. Flagstat provides
     counts for each of 13 categories based primarily on bit flags in the
@@ -246,6 +249,7 @@ rule samtools_flagstats:
 
 
 rule vcftools:
+    threads: rule_threads("vcftools")
     """
     Quality-control step to calculates a measure of heterozygosity on
     a per-individual basis. The inbreeding coefficient, F, is estimated
@@ -273,6 +277,7 @@ rule vcftools:
 
 
 rule collectvariantcallmetrics:
+    threads: rule_threads("collectvariantcallmetrics")
     """
     Quality-control step to collect summary metrics about snps and indels
     called in a multisample VCF file. Please see the Broad's documentation
@@ -304,6 +309,7 @@ rule collectvariantcallmetrics:
 
 localrules: bcftools_stats
 rule bcftools_stats:
+    threads: rule_threads("bcftools_stats")
     """
     Quality-control step to collect summary statistics from bcftools stats.
     When bcftools stats is run with one VCF file then stats by non-reference
@@ -355,7 +361,7 @@ rule gatk_varianteval:
     message: "Running GATK4 VariantEval on '{input.vcf}' input file"
     envmodules: config['tools']['gatk4']['modname']
     container: config['images']['wes_base']
-    threads: 16
+    threads: rule_threads("gatk_varianteval")
     shell: """
     gatk --java-options '-Xmx12g -XX:ParallelGCThreads={threads}' VariantEval \\
         -R {params.genome} \\
@@ -366,6 +372,7 @@ rule gatk_varianteval:
 
 
 rule snpeff:
+    threads: rule_threads("snpeff")
     """
     Data processing and quality-control step to annotate variants, predict its
     functional effects, and collect various summary statistics about variants and

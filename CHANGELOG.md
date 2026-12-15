@@ -1,5 +1,7 @@
 ## XAVIER development version
 
+- Align rule and SLURM CPU allocations with `cluster.json` and remove hard-coded tool thread counts. (#42, @copilot)
+
 ## XAVIER 3.3.0
 
 - Pin `ccbr_tools` to v0.7. (#191, @kelly-sovacool)

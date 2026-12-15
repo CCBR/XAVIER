@@ -1,5 +1,6 @@
 # Rules to predict copy number variation
 rule freec_exome_somatic_pass1:
+    threads: rule_threads("freec_exome_somatic_pass1")
     input:
         normal = lambda w: [os.path.join(output_bamdir,"final_bams", pairs_dict[w.samples] + ".bam")],
         tumor  = os.path.join(output_bamdir,"final_bams","{samples}.bam"),
@@ -37,7 +38,8 @@ rule freec_exome_somatic_pass1:
         {params.pile} \\
         {params.fasta} \\
         {params.snps} \\
-        {input.targets}
+        {input.targets} \\
+        {threads}
 
     freec -conf "$myoutdir/freec_exome_config.txt"
 
@@ -66,7 +68,7 @@ rule sequenza:
         gc = config['references']['SEQUENZAGC'],
         run_script = config['scripts']['run_sequenza'],
         rname = 'sequenza'
-    threads: 4
+    threads: rule_threads("sequenza")
     envmodules:
         config['tools']['sequenza-utils']['modname'],
         config['tools']['samtools']['modname'],
@@ -106,6 +108,7 @@ rule sequenza:
 
 
 rule freec_exome_somatic_pass2:
+    threads: rule_threads("freec_exome_somatic_pass2")
     input:
         normal = lambda w: [os.path.join(output_bamdir,"final_bams", pairs_dict[w.samples] + ".bam")],
         tumor = os.path.join(output_bamdir,"final_bams","{samples}.bam"),
@@ -145,7 +148,8 @@ rule freec_exome_somatic_pass2:
         {params.fasta} \\
         {params.snps} \\
         {input.targets} \\
-        {input.fit}
+        {input.fit} \\
+        {threads}
 
     freec -conf "$myoutdir/freec_exome_config.txt"
 

@@ -235,11 +235,13 @@ Each of the following arguments are optional and do not need to be provided.
 
 `--threads THREADS`
 
-> **Max number of threads for each process.**
+> **Total number of cores available to a local run.**
 > _type: int_
 > _default: 2_
 >
-> Max number of threads for each process. This option is more applicable when running the pipeline with `--mode local`. It is recommended setting this value to the maximum number of CPUs available on the host machine.
+> In `--mode local`, this limits the total cores used by Snakemake, which scales down rule threads when necessary. Set it to the number of CPUs available on the host.
+>
+> After initialization, edit `cluster.json` in the output directory to adjust the `threads` value for individual Snakemake rule names; rules without an override use `__default__.threads`. SLURM jobs request the same number of CPUs as the rule's allocated threads. Some tools do not use all allocated threads.
 >
 > **_Example:_** `--threads 12`
 

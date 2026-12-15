@@ -16,7 +16,7 @@ rule gatk_mutect2:
         germsource = config['references']['GERMLINERESOURCE'],
         ver_gatk = config['tools']['gatk4']['version'],
         rname = 'mutect2'
-    threads: 2
+    threads: rule_threads("gatk_mutect2")
     envmodules:
         config['tools']['gatk4']['modname']
     container:
@@ -40,6 +40,7 @@ rule gatk_mutect2:
 
 
 rule pileup_paired:
+    threads: rule_threads("pileup_paired")
     input:
         tumor = os.path.join(output_bamdir, "final_bams", "{samples}.bam"),
         tumorbai = os.path.join(output_bamdir, "final_bams", "{samples}.bai"),
@@ -74,6 +75,7 @@ rule pileup_paired:
     """
 
 rule contamination_paired:
+    threads: rule_threads("contamination_paired")
     input:
         tumor = os.path.join(output_somatic_snpindels, "mutect2_out", "pileup_summaries", "{samples}_tumor.pileup.table"),
         normal = os.path.join(output_somatic_snpindels, "mutect2_out", "pileup_summaries", "{samples}_normal.pileup.table"),
@@ -121,7 +123,7 @@ rule strelka:
         config['tools']['java']['modname']
     container:
         config['images']['wes_base']
-    threads: 16
+    threads: rule_threads("strelka")
     envmodules:
         config['tools']['strelka']['modname'],
         config['tools']['gatk3']['modname']
@@ -178,7 +180,7 @@ rule strelka_filter:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'strelka_filter',
         set_tmp = set_tmp()
-    threads: 4
+    threads: rule_threads("strelka_filter")
     envmodules:
         config['tools']['gatk4']['modname'],
         config['tools']['bcftools']['modname']
@@ -216,6 +218,7 @@ rule strelka_filter:
 
 
 rule mutect_paired:
+    threads: rule_threads("mutect_paired")
     input:
         normal = lambda w: [os.path.join(output_bamdir, "chrom_split", pairs_dict[w.samples] + ".{chroms}.split.bam")],
         tumor = os.path.join(output_bamdir, "chrom_split", "{samples}.{chroms}.split.bam"),
@@ -272,7 +275,7 @@ rule mutect_filter:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'mutect_filter',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("mutect_filter")
     envmodules:
         config['tools']['gatk4']['modname'],
         config['tools']['bcftools']['modname']
@@ -302,6 +305,7 @@ rule mutect_filter:
 
 
 rule vardict_paired:
+    threads: rule_threads("vardict_paired")
     input:
         normal = lambda w: [os.path.join(output_bamdir, "chrom_split", pairs_dict[w.samples] + ".{chroms}.split.bam")],
         tumor = os.path.join(output_bamdir, "chrom_split", "{samples}.{chroms}.split.bam"),
@@ -360,7 +364,7 @@ rule vardict_filter:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'vardict',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("vardict_filter")
     envmodules:
         config['tools']['bcftools']['modname'],
         config['tools']['gatk4']['modname']
@@ -410,7 +414,7 @@ rule varscan_paired:
         ver_varscan = config['tools']['varscan']['version'],
         rname = 'varscan',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("varscan_paired")
     envmodules:
         config['tools']['varscan']['modname'],
         config['tools']['gatk3']['modname']
@@ -471,7 +475,7 @@ rule varscan_filter:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'varscan_filter',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("varscan_filter")
     envmodules:
         config['tools']['varscan']['modname'],
         config['tools']['gatk4']['modname'],

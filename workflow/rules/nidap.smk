@@ -1,5 +1,6 @@
 localrules: nidap
 rule nidap:
+    threads: rule_threads("nidap")
     input:
         get_nidap_folder_input_files
     output: # these should exactly match the files in get_nidap_folder_output_files
