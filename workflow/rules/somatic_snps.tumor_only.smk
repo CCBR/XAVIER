@@ -13,7 +13,7 @@ rule mutect2_single:
         germsource = config['references']['GERMLINERESOURCE'],
         ver_gatk = config['tools']['gatk4']['version'],
         rname = 'mutect2'
-    threads: 2
+    threads: rule_threads("mutect2_single")
     envmodules:
         config['tools']['gatk4']['modname']
     container:
@@ -36,6 +36,7 @@ rule mutect2_single:
 
 
 rule pileup_single:
+    threads: rule_threads("pileup_single")
     input:
         tumor = os.path.join(output_bamdir, "final_bams", "{samples}.bam"),
         bai = os.path.join(output_bamdir, "final_bams", "{samples}.bai"),
@@ -68,6 +69,7 @@ rule pileup_single:
     """
 
 rule contamination_single:
+    threads: rule_threads("contamination_single")
     input:
         pileup = os.path.join(output_somatic_snpindels, "mutect2_out", "pileup_summaries", "{samples}.pileup.table")
     output:
@@ -90,6 +92,7 @@ rule contamination_single:
 
 
 rule mutect_single:
+    threads: rule_threads("mutect_single")
     input:
         tumor = os.path.join(output_bamdir, "chrom_split", "{samples}.{chroms}.split.bam"),
     output:
@@ -143,7 +146,7 @@ rule mutect_filter_single:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'mutect_filter',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("mutect_filter_single")
     envmodules:
         config['tools']['gatk4']['modname'],
         config['tools']['bcftools']['modname']
@@ -173,6 +176,7 @@ rule mutect_filter_single:
 
 
 rule vardict_single:
+    threads: rule_threads("vardict_single")
     input:
         tumor = os.path.join(output_bamdir, "chrom_split", "{samples}.{chroms}.split.bam"),
     output:
@@ -231,7 +235,7 @@ rule vardict_filter_single:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'vardict_filter',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("vardict_filter_single")
     envmodules:
         config['tools']['bcftools']['modname'],
         config['tools']['gatk4']['modname']
@@ -270,7 +274,7 @@ rule varscan_single:
         ver_varscan = config['tools']['varscan']['version'],
         ver_bcftools = config['tools']['bcftools']['version'],
         rname='varscan'
-    threads: 4
+    threads: rule_threads("varscan_single")
     envmodules:
         config['tools']['varscan']['modname'],
         config['tools']['gatk3']['modname']
@@ -317,7 +321,7 @@ rule varscan_filter_single:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'varscan_filter',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("varscan_filter_single")
     envmodules:
         config['tools']['varscan']['modname'],
         config['tools']['gatk4']['modname'],

@@ -1,5 +1,6 @@
 # Rules for correcting stand orientation bias in FFPE samples
 rule sobdetect_get:
+    threads: rule_threads("sobdetect_get")
     input:
     output:
         SOBDetector_jar = SOBDetector_JARFILE
@@ -12,6 +13,7 @@ rule sobdetect_get:
 
 
 rule sobdetect_pass1:
+    threads: rule_threads("sobdetect_pass1")
     input:
         vcf = os.path.join(output_somatic_snpindels, "{vc_outdir}", "vcf", "{samples}.FINAL.norm.vcf"),
         bam = os.path.join(output_bamdir, "final_bams", "{samples}.bam"),
@@ -65,6 +67,7 @@ rule sobdetect_pass1:
 
 
 rule sobdetect_cohort_params:
+    threads: rule_threads("sobdetect_cohort_params")
     input:
         info_files = expand(os.path.join(SOBDetector_out, "{{vc_outdir}}", "pass1", "{samples}.info"), samples=ffpe_sample_list)
     output:
@@ -107,7 +110,7 @@ rule sobdetect_pass2:
         chrom=chroms,
         ver_bcftools=config['tools']['bcftools']['version'],
         rname="sobdetect2",
-    threads: 4
+    threads: rule_threads("sobdetect_pass2")
     envmodules:
         config['tools']['samtools']['modname'],
         config['tools']['bcftools']['modname']
@@ -175,6 +178,7 @@ rule sobdetect_pass2:
 
 
 rule sobdetect_metrics:
+    threads: rule_threads("sobdetect_metrics")
     input:
         pass1_vcf = expand(os.path.join(SOBDetector_out, "{{vc_outdir}}", "pass1", "{samples}.sobdetect.vcf"), samples=ffpe_sample_list),
         pass2_vcf = expand(os.path.join(SOBDetector_out, "{{vc_outdir}}", "pass2", "{samples}.sobdetect.vcf"), samples=ffpe_sample_list)
@@ -226,7 +230,7 @@ rule ffpefilter_mafs:
         species = config['references']['VCF2MAF']['SPECIES'],
         rname = 'vcf2maf',
         vcf2maf_script = VCF2MAF_WRAPPER
-    threads: 4
+    threads: rule_threads("ffpefilter_mafs")
     container:
         config['images']['vcf2maf']
     shell: """
@@ -253,6 +257,7 @@ rule ffpefilter_mafs:
 
 
 rule collect_ffpefilter_mafs:
+    threads: rule_threads("collect_ffpefilter_mafs")
     input:
         mafs = expand(os.path.join(SOBDetector_out, "{{vc_outdir}}", "maf", "{samples}"+".maf"), samples=ffpe_sample_list)
     output:

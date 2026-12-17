@@ -1,5 +1,6 @@
 # Rules for germline variant calling
 rule haplotypecaller:
+    threads: rule_threads("haplotypecaller")
     """
     Germline variant calling. This can be done independently across the
     genome, so we're splitting it up by chromosome.
@@ -45,6 +46,7 @@ rule haplotypecaller:
 
 
 rule mergegvcfs:
+    threads: rule_threads("mergegvcfs")
     """
     Merge germline variants across samples
     @Input:
@@ -82,6 +84,7 @@ rule mergegvcfs:
 
 
 rule genotype:
+    threads: rule_threads("genotype")
     """
     Joint genotyping of germline variants
     @Input:
@@ -122,6 +125,7 @@ rule genotype:
 
 
 rule germline_merge_chrom:
+    threads: rule_threads("germline_merge_chrom")
     """
     Combine joint genotyping from all chromosomes
     @Input:
@@ -152,6 +156,7 @@ rule germline_merge_chrom:
 
 
 rule Gatk_Variantfilter:
+    threads: rule_threads("Gatk_Variantfilter")
     """
     Hard filters on
     @Input:
@@ -212,6 +217,7 @@ rule Gatk_Variantfilter:
         """
 
 rule Gatk_SelectVariants:
+    threads: rule_threads("Gatk_SelectVariants")
     """
     Make individual VCFs with variant sites in that sample
     @Input:
