@@ -1,0 +1,283 @@
+---
+title: "XAVIER Pipeline — QC Report"
+title-block-banner: true
+subtitle: "Sequencing, mapping and target coverage metrics per sample"
+date: today
+format:
+  html:
+    theme:
+      - cosmo
+      - ../../../resources/theme_no_webfont.scss
+    highlight-style: tango
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    toc-expand: true
+    page-layout: full
+    grid:
+      body-width: 1800px
+      sidebar-width: 280px
+      margin-width: 0px
+    embed-resources: true
+    smooth-scroll: true
+    css: ../../../resources/theme_report.css
+params:
+  qc_metrics: "qc_metrics.csv"
+  map_thresh: 85
+  dup_thresh: 50
+  cov_thresh: 30
+---
+
+```{=html}
+<a class="xavier-github-link" href="https://github.com/CCBR/XAVIER" target="_blank" rel="noopener noreferrer" aria-label="Open XAVIER GitHub repository">
+  <img src="__XAVIER_LOGO_PATH__" alt="XAVIER logo" class="xavier-github-logo" />
+</a>
+```
+
+```{r setup}
+#| include: false
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE)
+for (pkg in c("dplyr", "DT", "plotly", "knitr", "htmltools", "bslib")) {
+  library(pkg, character.only = TRUE)
+}
+
+PAL_TYPE <- c("Tumor" = "#5b8fc6", "Normal" = "#62b79d", "Unpaired" = "#c9ced6")
+
+card <- function(val, label, cls = "flag-ok") {
+  sprintf(
+    '<div class="metric-card %s"><div class="card-value">%s</div><div class="card-label">%s</div></div>',
+    cls, val, label
+  )
+}
+
+short_label <- function(x, n = 26) {
+  ifelse(nchar(x) > n, paste0(substr(x, 1, n - 1), "..."), x)
+}
+
+plot_card <- function(p) {
+  bslib::card(
+    bslib::card_body(plotly::config(p, displaylogo = FALSE, responsive = TRUE)),
+    full_screen = TRUE
+  )
+}
+
+# One bar per sample, grouped by sample type, with an optional reference line.
+sample_bar <- function(data, column, title, y_title, unit = "", digits = 1,
+                       ref = NULL, descending = TRUE) {
+  d <- data[!is.na(data[[column]]), , drop = FALSE]
+  if (nrow(d) == 0) {
+    return(plotly::plot_ly() %>% layout(title = paste("No data:", title)))
+  }
+  d$.value <- d[[column]]
+  d <- d[order(d$Type, if (descending) -d$.value else d$.value), , drop = FALSE]
+  p <- plot_ly(
+    d,
+    x = ~Sample, y = ~.value, color = ~Type, colors = PAL_TYPE, type = "bar",
+    customdata = ~ as.character(Type),
+    hovertemplate = paste0(
+      "<b>%{x}</b><br>%{customdata}<br>", y_title, ": %{y:.", digits, "f}", unit,
+      "<extra></extra>"
+    )
+  ) %>%
+    layout(
+      title = list(text = title, x = 0.02, font = list(size = 16)),
+      xaxis = list(
+        title = "", tickangle = -40,
+        tickvals = d$Sample, ticktext = short_label(d$Sample),
+        categoryorder = "array", categoryarray = d$Sample
+      ),
+      yaxis = list(title = y_title, gridcolor = "#e9ecef"),
+      margin = list(l = 60, r = 25, t = 55, b = 90),
+      legend = list(orientation = "h", x = 0.02, y = 1.12)
+    )
+  if (!is.null(ref)) {
+    p <- p %>% layout(shapes = list(list(
+      type = "line", x0 = -0.5, x1 = nrow(d) - 0.5, y0 = ref, y1 = ref,
+      line = list(color = "#dc3545", dash = "dash", width = 1.5)
+    )))
+  }
+  p
+}
+```
+
+```{r load-data}
+df <- read.csv(
+  params$qc_metrics,
+  stringsAsFactors = FALSE, check.names = FALSE,
+  na.strings = c("NA", "")
+)
+df$`Paired with`[is.na(df$`Paired with`)] <- ""
+df$Type <- factor(df$Type, levels = names(PAL_TYPE))
+n_pairs <- sum(df$Type == "Tumor" & nzchar(df$`Paired with`))
+```
+
+## Summary
+
+One row per sample in this run. Tumor and Normal labels follow the pairing XAVIER used for somatic calling; a sample in no pair is Unpaired.
+
+```{r summary-cards}
+#| results: asis
+cat('<div style="display:flex;flex-wrap:wrap;margin-bottom:16px;">')
+cat(card(nrow(df), "Total samples"))
+cat(card(sum(df$Type == "Tumor"), "Tumor"))
+cat(card(sum(df$Type == "Normal"), "Normal"))
+if (any(df$Type == "Unpaired")) cat(card(sum(df$Type == "Unpaired"), "Unpaired"))
+cat(card(n_pairs, "Tumor-normal pairs"))
+cat("</div>")
+```
+
+## Yield & Quality
+
+Both metrics come from FastQC run on the final BAM, so they describe reads after adapter trimming.
+
+- **Yield after trimming** sums read lengths from the FastQC length distribution. FastQC bins lengths, so this is an estimate.
+- **% reads with mean Q >= 30** is the share of reads whose mean base quality is at least 30. It is a per-read measure, not the percentage of bases at Q30.
+
+```{r yield-quality}
+htmltools::browsable(bslib::layout_columns(
+  col_widths = c(6, 6), gap = "1rem",
+  plot_card(sample_bar(df, "Yield after trimming (Mb)", "Yield per Sample",
+    "Yield after trimming (Mb)",
+    unit = " Mb"
+  )),
+  plot_card(sample_bar(df, "% reads with mean Q >= 30", "Read Quality",
+    "% reads with mean Q >= 30",
+    unit = "%", digits = 2
+  ))
+))
+```
+
+---
+
+## Mapping & Duplicates
+
+Both rates come from samtools flagstat on the final BAM and use all reads as the denominator.
+
+The red dashed lines mark the reference values of **`r params$map_thresh`%** mapped and **`r params$dup_thresh`%** duplicates. They are reference points, not universal pass/fail cutoffs.
+
+```{r mapping-duplicates}
+htmltools::browsable(bslib::layout_columns(
+  col_widths = c(6, 6), gap = "1rem",
+  plot_card(sample_bar(df, "% mapped", "Mapping Rate", "% mapped",
+    unit = "%", digits = 2, ref = params$map_thresh
+  )),
+  plot_card(sample_bar(df, "% duplicates", "Duplicate Rate", "% duplicates",
+    unit = "%", digits = 2, ref = params$dup_thresh,
+    descending = FALSE
+  ))
+))
+```
+
+---
+
+## Coverage
+
+Coverage and insert size come from Qualimap, run over the target regions with duplicate reads skipped, so mean coverage excludes duplicates. On-target rate is the share of primary mapped reads that overlap a target interval, counted with samtools.
+
+The red dashed line marks the reference mean coverage of **`r params$cov_thresh`x**.
+
+```{r coverage}
+df_ont <- df %>% filter(!is.na(`% reads on target`), !is.na(`Mean target coverage`))
+p_ont <- if (nrow(df_ont) > 0) {
+  plot_ly(
+    df_ont,
+    x = ~`% reads on target`, y = ~`Mean target coverage`,
+    color = ~Type, colors = PAL_TYPE, text = ~Sample,
+    type = "scatter", mode = "markers", marker = list(size = 11),
+    hovertemplate = "<b>%{text}</b><br>On target: %{x:.1f}%<br>Coverage: %{y:.1f}x<extra></extra>"
+  ) %>%
+    layout(
+      title = list(text = "On-target Rate vs Coverage", x = 0.02, font = list(size = 16)),
+      xaxis = list(title = "% reads on target", gridcolor = "#e9ecef"),
+      yaxis = list(title = "Mean target coverage (x)", gridcolor = "#e9ecef"),
+      margin = list(l = 60, r = 25, t = 55, b = 70),
+      legend = list(orientation = "h", x = 0.02, y = 1.12)
+    )
+} else {
+  plotly::plot_ly() %>% layout(title = "No on-target data available")
+}
+
+htmltools::browsable(htmltools::tagList(
+  plot_card(sample_bar(df, "Mean target coverage", "Mean Target Coverage",
+    "Mean target coverage (x)",
+    unit = "x",
+    ref = params$cov_thresh
+  )),
+  bslib::layout_columns(
+    col_widths = c(6, 6), gap = "1rem",
+    plot_card(sample_bar(df, "% target >= 30x", "Target Bases at 30x or More",
+      "% target >= 30x",
+      unit = "%", digits = 2
+    )),
+    plot_card(p_ont)
+  ),
+  plot_card(sample_bar(df, "Median insert size", "Median Insert Size",
+    "Median insert size (bp)",
+    unit = " bp", digits = 0
+  ))
+))
+```
+
+---
+
+## QC Table
+
+```{=html}
+<div style="font-size:0.95rem;line-height:1.35; margin-bottom:8px;">
+  <span style="display:inline-block;background:#f8d7da;color:#8b1e2d;padding:4px 8px;border-radius:6px;">
+    Mapping rate below the reference, or mean target coverage below the reference.
+  </span>
+</div>
+<div style="font-size:0.95rem;line-height:1.35; margin-bottom:8px;">
+  <span style="display:inline-block;background:#fff3cd;color:#7a5a00;padding:4px 8px;border-radius:6px;">
+    Duplicate rate above the reference.
+  </span>
+</div>
+```
+
+```{r qc-table}
+count_cols <- c("Total reads", "Mapped reads", "Duplicate reads")
+round_cols <- c(
+  "Yield after trimming (Mb)", "% reads with mean Q >= 30", "% mapped",
+  "% properly paired", "% duplicates", "Mean target coverage",
+  "% target >= 30x", "% reads on target"
+)
+
+datatable(
+  df,
+  extensions = c("Buttons", "FixedHeader"),
+  filter = "top",
+  rownames = FALSE,
+  options = list(
+    dom = "Bfrtip",
+    buttons = c("copy", "csv", "excel"),
+    scrollX = TRUE,
+    fixedHeader = TRUE,
+    pageLength = 25,
+    columnDefs = list(list(targets = "_all", className = "dt-center"))
+  )
+) %>%
+  formatStyle("% duplicates",
+    background = styleInterval(params$dup_thresh, c("white", "#fff3cd"))
+  ) %>%
+  formatStyle("% mapped",
+    background = styleInterval(params$map_thresh, c("#f8d7da", "white"))
+  ) %>%
+  formatStyle("Mean target coverage",
+    background = styleInterval(params$cov_thresh, c("#f8d7da", "white"))
+  ) %>%
+  formatRound(columns = round_cols, digits = 2) %>%
+  formatRound(columns = count_cols, digits = 0)
+```
+
+```{=html}
+<p class="report-back-to-top"><a class="report-back-to-top-button" href="#">Back to top</a></p>
+<footer class="site-footer">
+  <p><strong>XAVIER</strong> — eXome Analysis and Variant explorER</p>
+  <nav class="footer-links" aria-label="Project links">
+    <a href="https://github.com/CCBR/XAVIER" target="_blank" rel="noopener noreferrer">XAVIER on GitHub</a>
+    <a href="https://ccbr.github.io/XAVIER" target="_blank" rel="noopener noreferrer">XAVIER Documentation</a>
+    <a href="https://github.com/CCBR" target="_blank" rel="noopener noreferrer">CCBR on GitHub</a>
+  </nav>
+</footer>
+```

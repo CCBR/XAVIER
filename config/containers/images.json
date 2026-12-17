@@ -10,6 +10,7 @@
         "multiqc": "docker://nciccbr/ccbr_multiqc_1.15:v2",
         "picard": "docker://nciccbr/ccbr_picard:v0.0.1",
         "python": "docker://nciccbr/ccbr_python:v0.0.1",
-        "qualimap": "docker://nciccbr/ccbr_qualimap:v0.0.1"
+        "qualimap": "docker://nciccbr/ccbr_qualimap:v0.0.1",
+        "report": "docker://nciccbr/xavier_report:v1-dev"
     }
 }

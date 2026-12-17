@@ -7,7 +7,7 @@ from ccbr_tools.pipeline.cache import get_sif_cache_dir
 from ccbr_tools.shell import exec_in_context
 
 from xavier.src.xavier.util import xavier_base
-from xavier.src.xavier.run import run
+from xavier.src.xavier.run import add_run_rawdata_information, _input_links, run
 
 
 def test_dryrun():
@@ -45,3 +45,40 @@ def test_dryrun():
                 in allout_2,
             ]
         )
+
+
+def test_input_links_returns_empty_links_for_fastq_unit_runs():
+    run_args = argparse.Namespace(input=None, fastq_units="fastq_units.tsv")
+
+    assert _input_links(run_args) == []
+
+
+def test_input_links_returns_legacy_input_files():
+    run_args = argparse.Namespace(input=["sample.R1.fastq.gz"], fastq_units=None)
+
+    assert _input_links(run_args) == ["sample.R1.fastq.gz"]
+
+
+def test_add_run_rawdata_information_uses_fastq_unit_manifest(monkeypatch):
+    config = {"project": {}, "input_params": {}}
+    calls = []
+
+    def add_fastq_units(config, manifest):
+        calls.append((config, manifest))
+        config["input_params"]["FASTQ_UNITS"] = manifest
+        return config
+
+    monkeypatch.setattr(
+        "xavier.src.xavier.run.add_fastq_unit_rawdata_information",
+        add_fastq_units,
+    )
+
+    updated = add_run_rawdata_information(
+        argparse.Namespace(input=None, fastq_units="fastq_units.tsv"),
+        config,
+        [],
+    )
+
+    assert updated is config
+    assert calls == [(config, "fastq_units.tsv")]
+    assert config["input_params"]["FASTQ_UNITS"] == "fastq_units.tsv"

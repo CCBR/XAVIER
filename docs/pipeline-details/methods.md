@@ -12,7 +12,7 @@ You can also download this text as a Word document (.docx) that contains an EndN
 
 ## Data preprocessing
 
-Low-quality and adapters sequences are trimmed from the raw sequencing reads using Trimmomatic (v. 0.39)[^1]. Trimmed reads are then aligned to the human hg38 reference genome using BWA mapping software (v. 0.7.17)[^2]. Duplicate reads are marked using Samblaster (v. 0.1.25)[^3] and sorted using samtools (v. 1.8). Finally, base quality score recalibration is performed as indicated in the GATK4 (v. 4.2.2.0) best practices [^4].
+Low-quality and adapter sequences are trimmed from the raw sequencing reads using Trimmomatic (v. 0.39)[^1]. Trimmed reads are then aligned to the human hg38 reference genome using BWA mapping software (v. 0.7.17)[^2] and sorted using samtools (v. 1.8). Duplicate reads are marked using GATK4 MarkDuplicates, and base quality score recalibration is performed as indicated in the GATK4 best practices [^4].
 
 ## Germline variant calling
 
@@ -41,8 +41,6 @@ Job execution and management is done using Snakemake (v. 6.8.2)[^20] using custo
 [^1]: Bolger, A.M., M. Lohse, and B. Usadel, Trimmomatic: a flexible trimmer for Illumina sequence data. Bioinformatics, 2014. 30(15): p. 2114-20.
 
 [^2]: Li, H. and R. Durbin, Fast and accurate short read alignment with Burrows-Wheeler transform. Bioinformatics, 2009. 25(14): p. 1754-60.
-
-[^3]: Faust, G.G. and I.M. Hall, SAMBLASTER: fast duplicate marking and structural variant read extraction. Bioinformatics, 2014. 30(17): p. 2503-5.
 
 [^4]: Van der Auwera, G.A. and B.D. O'Connor, Genomics in the cloud : using Docker, GATK, and WDL in Terra. First edition. ed. 2020, Sebastopol, CA: O'Reilly Media.
 

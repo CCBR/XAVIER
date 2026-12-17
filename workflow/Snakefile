@@ -10,6 +10,22 @@ import glob
 import datetime
 import uuid
 
+sys.path.insert(0, os.path.abspath(os.path.join("workflow", "scripts")))
+from fastq_units import (
+    fastq_for_unit,
+    fastq_unit_bams,
+    fastq_unit_fc_lane_files,
+    fastq_unit_fqscreen_files,
+    fastq_unit_kraken_files,
+    read_fastq_units,
+    read_group_for_unit,
+    samples as fastq_unit_samples,
+)
+
+wildcard_constraints:
+    samples = r"[^/]+",
+    units = r"[^/]+",
+
 ## FROM: https://github.com/skchronicles/RNA-seek/blob/main/rna-seek
 # TODO import these functions from ccbr_tools
 def rename(filename):
@@ -254,13 +270,16 @@ TN_MODE=config['input_params']['TN_MODE']
 exome_targets_bed=config['input_params']['EXOME_TARGETS']
 BASEDIR=os.path.realpath(config['input_params']['BASE_OUTDIR'])
 
+fastq_units_manifest=config['input_params'].get('FASTQ_UNITS', '')
+FASTQ_UNITS=read_fastq_units(fastq_units_manifest) if fastq_units_manifest else []
+
 input_fqdir=os.path.join(BASEDIR,"input_files","fastq")
 fq_source=config['input_params']['FASTQ_SOURCE']
-fqs_found=glob.glob(os.path.join(fq_source,'*.fastq.gz'))
+fqs_found=[] if FASTQ_UNITS else glob.glob(os.path.join(fq_source,'*.fastq.gz'))
 
 input_bamdir=os.path.join(BASEDIR,"input_files","bam")
 bam_source=os.path.join(config['input_params']['BAM_SOURCE'])
-bams_found=glob.glob(os.path.join(bam_source,'*.bam'))
+bams_found=[] if FASTQ_UNITS else glob.glob(os.path.join(bam_source,'*.bam'))
 
 output_fqdir=os.path.join(BASEDIR,config['output_params']['FASTQ'])
 output_bamdir=os.path.join(BASEDIR,config['output_params']['BAM'])
@@ -272,8 +291,12 @@ SOBDetector_JARFILE=os.path.join(SOBDetector_out, "jarfile","SOBDetector_v1.0.2.
 
 name_symlinks = []
 
+# FASTQ-unit mode
+if FASTQ_UNITS:
+    pass
+
 # FASTQ mode
-if fqs_found:
+elif fqs_found:
     name_suffix = r"\.R[12]\.fastq\.gz$"
 
     # Ensure input_fqdir exists
@@ -308,10 +331,22 @@ else:
     )
 
 # Derive sample names
-samples = set([
-    re.sub(name_suffix, "", os.path.basename(fname))
-    for fname in name_symlinks
-])
+if FASTQ_UNITS:
+    samples = set(fastq_unit_samples(FASTQ_UNITS))
+else:
+    samples = set([
+        re.sub(name_suffix, "", os.path.basename(fname))
+        for fname in name_symlinks
+    ])
+fastq_qc_samples = [] if FASTQ_UNITS else samples
+raw_fastq_inputs = [] if FASTQ_UNITS else expand(
+    os.path.join(input_fqdir, "{samples}.R1.fastq.gz"),
+    samples=samples,
+)
+fastq_unit_fc_lane_inputs = fastq_unit_fc_lane_files(FASTQ_UNITS, output_fqdir)
+fastq_unit_fqscreen_inputs = fastq_unit_fqscreen_files(FASTQ_UNITS, output_qcdir)
+fastq_unit_kraken_inputs = fastq_unit_kraken_files(FASTQ_UNITS, output_qcdir)
+sample_wildcard = "|".join(re.escape(sample) for sample in sorted(samples))
 
 # Extra hardening: fail early with a more actionable message
 if not samples:
@@ -460,7 +495,7 @@ localrules: all
 
 rule all:
     input:
-        expand(os.path.join(input_fqdir, "{samples}.R1.fastq.gz"), samples=samples),
+        raw_fastq_inputs,
         expand(os.path.join(input_bamdir,"{samples}.input.bam"), samples=samples),
         expand(os.path.join(output_bamdir,"final_bams","{samples}.bam"), samples=samples),
         expand(os.path.join(output_germline_base,"VCF","{samples}.germline.vcf.gz"), samples=samples),
@@ -491,6 +526,7 @@ rule all:
         # os.path.join(output_qcdir,"raw_variants.het"),
         # os.path.join(output_qcdir,"raw_variants.variant_calling_detail_metrics"),
         os.path.join(output_qcdir,"finalQC","MultiQC_Report.html"),
+        os.path.join(BASEDIR,"final_report","index.html"),
 
         # expand(os.path.join(output_qcdir,"{samples}.germline.bcftools_stats.txt"), samples=samples),
         # expand(os.path.join(output_qcdir,"{samples}.germline.eval.grp"), samples=samples),
@@ -505,6 +541,7 @@ include: "rules/trim_map_preprocess.smk"
 include: "rules/germline.smk"
 include: "rules/qc.smk"
 include: "rules/somatic_snps.common.smk"
+include: "rules/report.smk"
 
 if 'CNV_CALLING' in config['input_params']:
     if config['input_params']['CNV_CALLING'].lower() in ['true','t','yes']:
@@ -539,7 +576,7 @@ spooker \
 """
 
 cleanup = f"""
-rm -r \
+rm -rf \
     bams/chrom_split \
     somatic_paired/SNP_Indels/*/chrom_split \
     QC/kraken

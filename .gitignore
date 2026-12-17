@@ -26,6 +26,8 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+plans/
+docs/codebase/*
 
 # PyInstaller
 #  Usually these files are written by a python script from a template
@@ -167,3 +169,6 @@ test.sh
 
 # bash history files
 **/.koparde*
+
+# output of docker/ccbr_pipeline_report/smoke_test.sh
+docker/*/smoke_test.html
