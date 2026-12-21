@@ -34,7 +34,7 @@ repos:
       - id: black
   # R formatting
   - repo: https://github.com/lorenzwalthert/precommit
-    rev: v0.4.3.9034
+    rev: v0.4.3.9035
     hooks:
       - id: style-files
   # general linting
