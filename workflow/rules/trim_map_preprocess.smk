@@ -1,5 +1,6 @@
 # Rules for primary processing of raw data: trim, align, and recal
 rule bam2fastq:
+    threads: rule_threads("bam2fastq")
     """
     Convert BAM files to paired FASTQ.
     A few of the QC tools run directly on fastq files (kraken and
@@ -70,7 +71,7 @@ rule trimmomatic:
         config['tools']['trimmomatic']['modname']
     container:
         config['images']['wes_base']
-    threads: 24
+    threads: rule_threads("trimmomatic")
     shell: """
     myoutdir="$(dirname {output.one})"
     if [ ! -d "$myoutdir" ]; then mkdir -p "$myoutdir"; fi
@@ -106,28 +107,31 @@ rule bwa_mem:
         sample = "{samples}",
         ver_samtools = config['tools']['samtools']['version'],
         ver_bwa = config['tools']['bwa']['version'],
-        rname = 'bwamem'
+        rname = 'bwamem',
+        bwa_threads = lambda wildcards, threads: max(1, threads // 2),
+        sort_threads = lambda wildcards, threads: max(0, threads - max(1, threads // 2) - 2)
     envmodules:
        config['tools']['samtools']['modname'],
        config['tools']['bwa']['modname'],
        config['tools']['samblaster']['modname']
     container:
         config['images']['wes_base']
-    threads: 24
+    threads: rule_threads("bwa_mem")
     shell: """
     myoutdir="$(dirname {output})"
     if [ ! -d "$myoutdir" ]; then mkdir -p "$myoutdir"; fi
     bwa mem -M \\
         -R \'@RG\\tID:{params.sample}\\tSM:{params.sample}\\tPL:illumina\\tLB:{params.sample}\\tPU:{params.sample}\\tCN:hgsc\\tDS:wes\' \\
-        -t {threads} \\
+        -t {params.bwa_threads} \\
         {params.genome} \\
         {input} | \\
     samblaster -M | \\
-    samtools sort -@12 -m 4G - -o {output}
+    samtools sort -@ {params.sort_threads} -m 4G - -o {output}
     """
 
 localrules: raw_index
 rule raw_index:
+    threads: rule_threads("raw_index")
     """
     Make index of mapped BAM file.
     Honestly, it makes more sense to bundle this with the map step in most cases.
@@ -150,7 +154,7 @@ rule raw_index:
     container:
         config['images']['wes_base']
     shell: """
-    samtools index -@ 2 {input.bam} {output.bai}
+    samtools index -@ $(({threads} - 1)) {input.bam} {output.bai}
     """
 
 
@@ -184,7 +188,7 @@ rule gatk_recal:
         config['tools']['gatk4']['modname']
     container:
         config['images']['wes_base']
-    threads: 24
+    threads: rule_threads("gatk_recal")
     shell: """
     gatk --java-options '-Xmx48g' BaseRecalibrator \\
         --input {input.bam} \\
@@ -204,6 +208,7 @@ rule gatk_recal:
 
 
 rule bam_check:
+    threads: rule_threads("bam_check")
     """
     This is a checkpoint to make sure BAMs are ready for variant calling.
     The read group (RG) tags are checked to make sure they match the sample ID
@@ -259,6 +264,6 @@ rule bam_check:
         --RGSM ${{ID}} \\
         --RGPU na
 
-    samtools index -@ 2 {output.bam} {output.bai}
+    samtools index -@ $(({threads} - 1)) {output.bam} {output.bai}
     cp {output.bai} {output.bai2}
     """

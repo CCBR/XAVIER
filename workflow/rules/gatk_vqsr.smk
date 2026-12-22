@@ -1,4 +1,5 @@
 rule gatk_vqsr:
+    threads: rule_threads("gatk_vqsr")
     """
     ##Hold off on implementing due to mouse genomes not having all the same resources for VQSR and the sample sizes required.
     ##Implement Deepvariant instead

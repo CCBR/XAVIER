@@ -10,7 +10,7 @@ rule split_bam_by_chrom:
     params:
         ver_samtools = config['tools']['samtools']['version'],
         rname='bam_split'
-    threads: 4
+    threads: rule_threads("split_bam_by_chrom")
     envmodules:
         config['tools']['samtools']['modname']
     container:
@@ -23,11 +23,11 @@ rule split_bam_by_chrom:
     samtools view \\
         -b \\
         -o {output.split_bam} \\
-        -@ {threads} \\
+        -@ $(({threads} - 1)) \\
         {input.bam} {wildcards.chroms}
 
     samtools index \\
-        -@ {threads} \\
+        -@ $(({threads} - 1)) \\
         {output.split_bam} {output.split_bam_idx}
 
     cp {output.split_bam_idx} {output.split_bam}.bai
@@ -35,6 +35,7 @@ rule split_bam_by_chrom:
 
 
 rule LearnReadOrientationModel:
+    threads: rule_threads("LearnReadOrientationModel")
     input:
         vcf = expand(os.path.join(output_somatic_snpindels, "mutect2_out", "chrom_split", "{{samples}}.{chroms}.vcf"), chroms=chroms),
         read_orientation_file = expand(os.path.join(output_somatic_snpindels, "mutect2_out", "chrom_split", "{{samples}}.{chroms}.f1r2.tar.gz"), chroms=chroms)
@@ -75,7 +76,7 @@ rule mutect2_filter:
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'mutect2_filter',
         set_tmp = set_tmp(),
-    threads: 2
+    threads: rule_threads("mutect2_filter")
     envmodules:
         config['tools']['gatk4']['modname'],
         config['tools']['bcftools']['modname']
@@ -117,6 +118,7 @@ rule mutect2_filter:
     """
 
 rule somatic_merge_chrom:
+    threads: rule_threads("somatic_merge_chrom")
     input:
         vcf = expand(os.path.join(output_somatic_snpindels, "{{vc_out}}", "chrom_split", "{{samples}}.{chroms}.vcf"), chroms=chroms),
     output:
@@ -153,7 +155,7 @@ rule somatic_merge_callers:
         ver_gatk = config['tools']['gatk3']['version'],
         rname = 'MergeSomaticCallers',
         set_tmp = set_tmp(),
-    threads: 4
+    threads: rule_threads("somatic_merge_callers")
     envmodules:
         config['tools']['gatk3']['modname']
     container:
@@ -195,7 +197,7 @@ rule somatic_mafs:
         normalsample =  lambda w: "--normal-id {0}".format(
             pairs_dict[w.samples]
         ) if pairs_dict[w.samples] else "",
-    threads: 4
+    threads: rule_threads("somatic_mafs")
     container:
         config['images']['vcf2maf']
     shell: """
@@ -218,6 +220,7 @@ rule somatic_mafs:
 
 localrules: collect_cohort_mafs
 rule collect_cohort_mafs:
+    threads: rule_threads("collect_cohort_mafs")
     input:
         mafs = expand(os.path.join(output_somatic_snpindels, "{{vc_outdir}}", "maf", "{samples}"+".maf"), samples=samples_for_caller_merge)
     output:

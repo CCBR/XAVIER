@@ -9,6 +9,7 @@ import sys
 import glob
 import datetime
 import uuid
+import json
 
 ## FROM: https://github.com/skchronicles/RNA-seek/blob/main/rna-seek
 # TODO import these functions from ccbr_tools
@@ -174,6 +175,13 @@ def read_pairsfile(tn_mode="auto", pairs_filepath="", sample_names=[]):
     return(out_dict)
 
 configfile:"config.json"
+
+with open("cluster.json") as cluster_file:
+    cluster = json.load(cluster_file)
+
+
+def rule_threads(rule):
+    return int(cluster.get(rule, {}).get("threads", cluster["__default__"]["threads"]))
 
 
 def get_nidap_folder_input_files(wildcards):
@@ -459,6 +467,7 @@ localrules: all
 #
 
 rule all:
+    threads: rule_threads("all")
     input:
         expand(os.path.join(input_fqdir, "{samples}.R1.fastq.gz"), samples=samples),
         expand(os.path.join(input_bamdir,"{samples}.input.bam"), samples=samples),

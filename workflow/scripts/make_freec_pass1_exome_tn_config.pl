@@ -16,6 +16,7 @@ my $makePileup = $ARGV[5];
 my $fastaFile = $ARGV[6];
 my $SNPfile = $ARGV[7];
 my $targets = $ARGV[8];
+my $threads = $ARGV[9];
 
 open C, ">$outfile";
 
@@ -25,7 +26,7 @@ print C "BedGraphOutput = TRUE\ndegree = 1\nforceGCcontentNormalization = 1\nmin
 print C "chrLenFile = $chrLenFile\n";
 print C "ploidy = 2\nbreakPointThreshold = 0.8\nwindow = 0\n";
 print C "chrFiles = $chrFiles\n";
-print C "minimalSubclonePresence = 30\nprintNA = FALSE\ncontaminationAdjustment = TRUE\nmaxThreads = 24\nnumberOfProcesses = 24\n";
+print C "minimalSubclonePresence = 30\nprintNA = FALSE\ncontaminationAdjustment = TRUE\nmaxThreads = $threads\nnumberOfProcesses = $threads\n";
 print C "outputDir = $ARGV[0]\n\n";
 
 print C '[sample]' . "\n\n";
