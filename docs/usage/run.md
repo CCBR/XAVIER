@@ -23,7 +23,7 @@ $ xavier run [--help] \
                    [--sif-cache SIF_CACHE] \
                    [--threads THREADS] \
                    --runmode {init, dryrun, run} \
-                   --input INPUT [INPUT ...] \
+                   (--input INPUT [INPUT ...] | --fastq-units FASTQ_UNITS) \
                    --output OUTPUT \
                    --genome {hg38, ...} \
                    --targets TARGETS
@@ -31,7 +31,7 @@ $ xavier run [--help] \
 
 The synopsis for each command shows its parameters and their usage. Optional parameters are shown in square brackets.
 
-A user **must** provide a list of FastQ or BAM files (globbing is supported) to analyze via `--input` argument, an output directory to store results via `--output` argument, an exome targets BED file for the samples' capture kit, and select reference genome for alignment and annotation via the `--genome` argument.
+A user **must** provide either a list of FastQ or BAM files to analyze via `--input` or a staged FASTQ-unit manifest via `--fastq-units`, an output directory to store results via `--output`, an exome targets BED file for the samples' capture kit, and a reference genome for alignment and annotation via `--genome`.
 
 Use you can always use the `-h` option for information on a specific command.
 
@@ -49,6 +49,17 @@ Each of the following arguments are required. Failure to provide a required argu
 > **_Example:_** `--input tests/data/*.R?.fastq.gz`
 >
 > **_Example:_** `--input /data/CCBR_Pipeliner/testdata/XAVIER/human_subset/*.R?.fastq.gz`
+
+---
+
+`--fastq-units FASTQ_UNITS`
+
+> **Staged FASTQ-unit manifest to process.**
+> _type: file_
+>
+> Use a `fastq_units.tsv` file written by [`xavier stage-fastq-units`](stage-fastq-units.md) when one biological sample has more than one R1/R2 FASTQ pair and those FASTQ units need distinct read groups. This option is mutually exclusive with `--input`.
+>
+> **_Example:_** `--fastq-units staged_fastq_units/fastq_units.tsv`
 
 ---
 
