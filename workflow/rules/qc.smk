@@ -94,7 +94,7 @@ rule kraken:
         rname  ='kraken',
         outdir = os.path.join(output_qcdir, "kraken"),
         bacdb  = config['references']['KRAKENBACDB'],
-        set_tmp = set_tmp()
+        set_tmp = lambda w: set_tmp()
     envmodules:
         config['tools']['kraken']['modname'],
         config['tools']['kronatools']['modname']
@@ -118,6 +118,99 @@ rule kraken:
     cut -f2,3 {output.out} | \\
         ktImportTaxonomy - -o {output.html}
     """
+
+
+if FASTQ_UNITS:
+    rule fc_lane_fastq_unit:
+        """
+        Get flowcell and lane information from each FASTQ unit.
+        """
+        input:
+            r1 = lambda w: fastq_for_unit(FASTQ_UNITS, w.samples, w.units, "r1"),
+        output:
+            txt = os.path.join(output_fqdir, "fastq_units", "{samples}", "{units}.fastq.info.txt")
+        params:
+            rname = 'fc_lane_fastq_unit',
+            get_flowcell_lanes = os.path.join("workflow", "scripts", "get_flowcell_lanes.py"),
+        envmodules: config['tools']['python']['modname']
+        container: config['images']['python']
+        shell: """
+        if [ ! -d "$(dirname {output.txt})" ]; then
+            mkdir -p "$(dirname {output.txt})"
+        fi
+
+        python {params.get_flowcell_lanes} \
+            {input.r1} \
+            {wildcards.samples}.{wildcards.units} > {output.txt}
+        """
+
+
+    rule fastq_screen_fastq_unit:
+        """
+        Screen each trimmed FASTQ unit for non-target contamination.
+        """
+        input:
+            fq1 = os.path.join(output_fqdir, "fastq_units", "{samples}", "{units}.R1.trimmed.fastq.gz"),
+            fq2 = os.path.join(output_fqdir, "fastq_units", "{samples}", "{units}.R2.trimmed.fastq.gz")
+        output:
+            txt1 = os.path.join(output_qcdir, "FQscreen", "fastq_units", "{samples}", "{units}.R1.trimmed_screen.txt"),
+            txt2 = os.path.join(output_qcdir, "FQscreen", "fastq_units", "{samples}", "{units}.R2.trimmed_screen.txt"),
+            png1 = os.path.join(output_qcdir, "FQscreen", "fastq_units", "{samples}", "{units}.R1.trimmed_screen.png"),
+            png2 = os.path.join(output_qcdir, "FQscreen", "fastq_units", "{samples}", "{units}.R2.trimmed_screen.png")
+        params:
+            rname = "fqscreen_fastq_unit",
+            outdir = os.path.join(output_qcdir, "FQscreen", "fastq_units", "{samples}"),
+            fastq_screen_config = config['references']['FASTQ_SCREEN_CONFIG'],
+        envmodules: config['tools']['fastq_screen']['modname']
+        container: config['images']['fastq_screen']
+        threads: 24
+        shell: """
+        mkdir -p {params.outdir}
+        fastq_screen --conf {params.fastq_screen_config} \
+            --outdir {params.outdir} \
+            --threads {threads} \
+            --subset 1000000 \
+            --aligner bowtie2 \
+            --force \
+            {input.fq1} {input.fq2}
+        """
+
+
+    rule kraken_fastq_unit:
+        """
+        Run Kraken on each trimmed FASTQ unit.
+        """
+        input:
+            fq1 = os.path.join(output_fqdir, "fastq_units", "{samples}", "{units}.R1.trimmed.fastq.gz"),
+            fq2 = os.path.join(output_fqdir, "fastq_units", "{samples}", "{units}.R2.trimmed.fastq.gz")
+        output:
+            out = os.path.join(output_qcdir, "kraken", "fastq_units", "{samples}", "{units}.trimmed.kraken_bacteria.out.txt"),
+            taxa = os.path.join(output_qcdir, "kraken", "fastq_units", "{samples}", "{units}.trimmed.kraken_bacteria.taxa.txt"),
+            html = os.path.join(output_qcdir, "kraken", "fastq_units", "{samples}", "{units}.trimmed.kraken_bacteria.krona.html"),
+        params:
+            rname = 'kraken_fastq_unit',
+            outdir = os.path.join(output_qcdir, "kraken", "fastq_units", "{samples}"),
+            bacdb = config['references']['KRAKENBACDB'],
+            set_tmp = lambda w: set_tmp()
+        envmodules:
+            config['tools']['kraken']['modname'],
+            config['tools']['kronatools']['modname']
+        container: config['images']['kraken']
+        threads: 24
+        shell: """
+        {params.set_tmp}
+
+        mkdir -p {params.outdir}
+        cp -rv {params.bacdb} ${{tmp}}
+        kdb_base=$(basename {params.bacdb})
+        kraken2 --db ${{tmp}}/${{kdb_base}} \
+            --threads {threads} --report {output.taxa} \
+            --output {output.out} \
+            --gzip-compressed \
+            --paired {input.fq1} {input.fq2}
+        cut -f2,3 {output.out} | \
+            ktImportTaxonomy - -o {output.html}
+        """
 
 
 rule fastqc_bam:
@@ -500,9 +593,12 @@ if config['project']['annotation'] in ['hg38', 'hg38_noalt']:
             Interactive MulitQC report and a QC metadata table
         """
         input:
-            expand(os.path.join(output_fqdir,"{samples}.fastq.info.txt"), samples=samples),
-            expand(os.path.join(output_qcdir,"FQscreen","{samples}.R2.trimmed_screen.txt"), samples=samples),
-            expand(os.path.join(output_qcdir,"kraken","{samples}.trimmed.kraken_bacteria.krona.html"), samples=samples),
+            expand(os.path.join(output_fqdir,"{samples}.fastq.info.txt"), samples=fastq_qc_samples),
+            expand(os.path.join(output_qcdir,"FQscreen","{samples}.R2.trimmed_screen.txt"), samples=fastq_qc_samples),
+            expand(os.path.join(output_qcdir,"kraken","{samples}.trimmed.kraken_bacteria.krona.html"), samples=fastq_qc_samples),
+            fastq_unit_fc_lane_inputs,
+            fastq_unit_fqscreen_inputs,
+            fastq_unit_kraken_inputs,
             expand(os.path.join(output_qcdir,"{samples}_fastqc.zip"), samples=samples),
             expand(os.path.join(output_qcdir,"{samples}","genome_results.txt"), samples=samples),
             expand(os.path.join(output_qcdir,"{samples}.samtools_flagstat.txt"), samples=samples),
@@ -616,9 +712,12 @@ if config['project']['annotation']=='mm10':
             Interactive MulitQC report and a QC metadata table
         """
         input:
-            expand(os.path.join(output_fqdir,"{samples}.fastq.info.txt"), samples=samples),
-            expand(os.path.join(output_qcdir,"FQscreen","{samples}.R2.trimmed_screen.txt"), samples=samples),
-            expand(os.path.join(output_qcdir,"kraken","{samples}.trimmed.kraken_bacteria.krona.html"), samples=samples),
+            expand(os.path.join(output_fqdir,"{samples}.fastq.info.txt"), samples=fastq_qc_samples),
+            expand(os.path.join(output_qcdir,"FQscreen","{samples}.R2.trimmed_screen.txt"), samples=fastq_qc_samples),
+            expand(os.path.join(output_qcdir,"kraken","{samples}.trimmed.kraken_bacteria.krona.html"), samples=fastq_qc_samples),
+            fastq_unit_fc_lane_inputs,
+            fastq_unit_fqscreen_inputs,
+            fastq_unit_kraken_inputs,
             expand(os.path.join(output_qcdir,"{samples}_fastqc.zip"), samples=samples),
             expand(os.path.join(output_qcdir,"{samples}","genome_results.txt"), samples=samples),
             expand(os.path.join(output_qcdir,"{samples}.samtools_flagstat.txt"), samples=samples),

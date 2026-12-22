@@ -1,0 +1,690 @@
+---
+title: "XAVIER Pipeline — Somatic Variant Report"
+title-block-banner: true
+subtitle: "Cohort summary of merged somatic calls"
+date: today
+format:
+  html:
+    theme:
+      - cosmo
+      - ../../../resources/theme_no_webfont.scss
+    highlight-style: tango
+    toc: true
+    toc-location: left
+    toc-depth: 3
+    toc-expand: true
+    page-layout: full
+    grid:
+      body-width: 1800px
+      sidebar-width: 280px
+      margin-width: 0px
+    embed-resources: true
+    smooth-scroll: true
+    css: ../../../resources/theme_report.css
+params:
+  maf: "all_somatic_variants.maf"
+  callers: "mutect2,strelka"
+  genome: "hg38"
+  helpers: "report_oncoplot_helpers.R"
+---
+
+```{=html}
+<a class="xavier-github-link" href="https://github.com/CCBR/XAVIER" target="_blank" rel="noopener noreferrer" aria-label="Open XAVIER GitHub repository">
+  <img src="__XAVIER_LOGO_PATH__" alt="XAVIER logo" class="xavier-github-logo" />
+</a>
+```
+
+```{r setup}
+#| include: false
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.width = 12, fig.height = 8)
+for (pkg in c(
+  "DT", "dplyr", "tidyr", "ggplot2", "htmltools", "knitr", "plotly",
+  "scales", "bslib", "maftools", "ComplexHeatmap"
+)) {
+  library(pkg, character.only = TRUE)
+}
+# createoncomat() and alter_fun for the oncoplots.
+source(params$helpers)
+```
+
+```{r constants}
+#| include: false
+
+FDA_ONCOPANEL <- toupper(Filter(
+  nzchar,
+  unlist(strsplit(
+    "AKT,AKT1,AKT3,ALK,APC,AR,ARAF,ATM,ATR,AURKA,BAP1,BCL2L1,BCR-ABL1,BCR-JAK2,
+     BRAF,BRCA1,BRCA2,BRD4,CBL,CCND1,CCNE1,CDK4,CDK6,CDKN1A,CDKN1B,CDKN2A,CDKN2B,
+     CDKN2C,COL1A1-PDGFRB,CRLF2,CSF1R,CSF3R,CTNNB1,DDR2,DNMT3A,EGFR,EPHA2,ERBB2,
+     ERBB3,ERBB4,ERCC1,ERS1,EZH2,FBW7,FBXW7,FGFR1,FGFR2,FGFR3,FLT3,FOXA1,FOXL2,
+     FOXP1,GNA11,GNAQ,HGF,HRAS,IDH1,IDH2,IGF1,IGF1R,IGF2,IL10,IL7R,INPP4B,JAK1,
+     JAK2,JAK3,KIT,KRAS,LRP1B,MAP2K1,MAP2K2,MAP2K4,MCL1,MDM2,MET,MGMT,MITF,MLL,
+     MPL,mTOR,MYCN,MYD88,NF1,NF2,NFKB1,NFKB2,NOTCH1,NOTCH2,NOTCH3,NPM1,NRAS,
+     NTRK1,PALB2,PDGFRA,PIK3CA,PIK3R1,PIK3R2,PML-RARA,PTCH1,PTEN,RAC1,RAF1,RB1,
+     RET,RET-PTC1,ROS1,SH2B3,SMO,SOCS1,STAG2,STK11,TMPRSS2-ERG,TMPRSS2-ETV1,
+     TSC1,TSC2",
+    "[\\s,\\-]+"
+  ))
+))
+```
+
+```{r helpers}
+#| include: false
+
+PAL_ACCENT <- "#5b8fc6"
+
+CALLERS <- trimws(unlist(strsplit(params$callers, ",", fixed = TRUE)))
+CALLERS <- CALLERS[nzchar(CALLERS)]
+N_CALLERS <- length(CALLERS)
+IS_HUMAN <- grepl("^hg", params$genome)
+
+mutation_colors <- c(
+  "Nonsense mutation" = "#ad7aff",
+  "Nonsense_Mutation" = "#ad7aff",
+  "Missense mutation" = "#377EB8",
+  "Missense_Mutation" = "#377EB8",
+  "Frameshift deletion" = "#4DAF4A",
+  "Frame_Shift_Del" = "#4DAF4A",
+  "In Frame Ins" = "#ff008c",
+  "In_Frame_Ins" = "#ff008c",
+  "In frame insertion" = "#ff008c",
+  "Splice Site" = "#FF7F00",
+  "Splice_Site" = "#FF7F00",
+  "Splice Site" = "#FF7F00",
+  "Splice site" = "#FF7F00",
+  "Multi Hit" = "#FFFF33",
+  "Multi_Hit" = "#FFFF33",
+  "Multi hit mutation" = "#FFFF33",
+  "Frameshift insertion" = "#A65628",
+  "Frame_Shift_Ins" = "#A65628",
+  "In Frame Del" = "#f781bf",
+  "In_Frame_Del" = "#f781bf",
+  "In frame deletion" = "#f781bf",
+  "Translation Start site" = "#400085",
+  "Translation_Start_Site" = "#400085",
+  "Nonstop Mutation" = "#f79ebf",
+  "Nonstop_Mutation" = "#f79ebf",
+  "Nonstop mutation" = "#f79ebf",
+  "Amplification" = "red",
+  "Deletion" = "blue",
+  "Del" = "blue",
+  "Splice Region" = "red",
+  "Splice_Region" = "red",
+  "Silent" = "blue",
+  "Germline Missense Mutation" = "#377EB8",
+  "Germline_Missense_Mutation" = "#377EB8",
+  "Germline Frame Shift Del" = "#4DAF4A",
+  "Germline_Frame_Shift_Del" = "#4DAF4A",
+  "Germline Frameshift Del" = "#4DAF4A",
+  "Germline_Frameshift_Del" = "#4DAF4A",
+  "Germline Frameshift deletion" = "#4DAF4A",
+  "Germline_Frameshift_Deletion" = "#4DAF4A",
+  "Germline Nonsense Mutation" = "#ad7aff",
+  "Germline_Nonsense_Mutation" = "#ad7aff",
+  "Pathogenic" = "black",
+  "COSMIC" = "grey25",
+  "VUS" = "grey50"
+)
+
+card <- function(val, label, cls = "flag-ok") {
+  sprintf(
+    '<div class="metric-card %s"><div class="card-value">%s</div><div class="card-label">%s</div></div>',
+    cls, val, label
+  )
+}
+
+short_label <- function(x, n = 26) {
+  ifelse(nchar(x) > n, paste0(substr(x, 1, n - 1), "..."), x)
+}
+
+plot_card <- function(p) {
+  bslib::card(
+    bslib::card_body(plotly::config(p, displaylogo = FALSE, responsive = TRUE)),
+    full_screen = TRUE
+  )
+}
+
+# createoncomat() returns a non-matrix when none of the genes is mutated.
+has_oncomat <- function(x) is.matrix(x) && nrow(x) > 0 && ncol(x) > 0
+
+# Oncoplot with its legend below the plot; at the side the figure edge clips it.
+draw_oncoplot <- function(oncomat) {
+  ht <- ComplexHeatmap::oncoPrint(
+    oncomat,
+    alter_fun = alter_fun,
+    col = mutation_colors,
+    show_column_names = TRUE,
+    remove_empty_rows = TRUE,
+    alter_fun_is_vectorized = FALSE
+  )
+  ComplexHeatmap::draw(ht, heatmap_legend_side = "bottom")
+}
+
+# Callers named in a merged-MAF `set` value. "Intersection" means every caller
+# that was run. Entries such as "filterInmutect" mark a caller whose record was
+# filtered, so they do not count as a call.
+callers_in_set <- function(set_value) {
+  set_value <- trimws(as.character(set_value))
+  if (is.na(set_value) || !nzchar(set_value)) {
+    return(character(0))
+  }
+  if (toupper(set_value) == "INTERSECTION") {
+    return(CALLERS)
+  }
+  parts <- trimws(unlist(strsplit(set_value, "-", fixed = TRUE)))
+  unique(parts[nzchar(parts) & !grepl("^filter(ed)?in", parts, ignore.case = TRUE)])
+}
+
+compute_caller_count <- function(set_value) {
+  n <- length(callers_in_set(set_value))
+  if (n == 0) NA_integer_ else as.integer(n)
+}
+
+make_dt <- function(
+  df,
+  page_len = 10,
+  highlight_high_snv_rows = FALSE,
+  highlight_intersection_set_rows = FALSE,
+  highlight_caller_count_rows = FALSE
+) {
+  row_callback_lines <- character(0)
+  hidden_targets <- integer(0)
+
+  if (highlight_high_snv_rows && all(c("vep_impact", "mut_type") %in% names(df))) {
+    vep_idx <- match("vep_impact", names(df)) - 1
+    mut_idx <- match("mut_type", names(df)) - 1
+    row_callback_lines <- c(
+      row_callback_lines,
+      sprintf(
+        "if (String(data[%d] || '').trim().toUpperCase() === 'HIGH' && String(data[%d] || '').trim().toUpperCase() === 'SNV') { $('td', row).css({'background-color': '#f8d7da', 'color': '#842029'}); }",
+        vep_idx,
+        mut_idx
+      )
+    )
+  }
+
+  if (highlight_intersection_set_rows && "set" %in% names(df)) {
+    set_idx <- match("set", names(df)) - 1
+    row_callback_lines <- c(
+      row_callback_lines,
+      sprintf(
+        "if (String(data[%d] || '').trim().toUpperCase() === 'INTERSECTION') { $('td', row).css({'background-color': '#f8d7da', 'color': '#842029'}); }",
+        set_idx
+      )
+    )
+  }
+
+  if (highlight_caller_count_rows && "caller_count" %in% names(df)) {
+    caller_count_idx <- match("caller_count", names(df)) - 1
+    hidden_targets <- c(hidden_targets, caller_count_idx)
+    row_callback_lines <- c(
+      row_callback_lines,
+      sprintf(
+        "var cc = parseInt(data[%d], 10); if (cc === 3) { $('td', row).css({'background-color': '#fff3cd', 'color': '#664d03'}); } else if (cc === 4) { $('td', row).css({'background-color': '#ffe69c', 'color': '#7a4f01'}); } else if (cc >= 5) { $('td', row).css({'background-color': '#f8d7da', 'color': '#842029'}); }",
+        caller_count_idx
+      )
+    )
+  }
+
+  row_callback <- NULL
+  if (length(row_callback_lines) > 0) {
+    row_callback <- htmlwidgets::JS(sprintf(
+      "function(row, data) { %s }",
+      paste(row_callback_lines, collapse = " ")
+    ))
+  }
+
+  column_defs <- list()
+  if (length(hidden_targets) > 0) {
+    column_defs[[length(column_defs) + 1]] <- list(
+      targets = unname(hidden_targets),
+      visible = FALSE,
+      searchable = FALSE
+    )
+  }
+
+  datatable(
+    df,
+    rownames = FALSE,
+    extensions = "Buttons",
+    options = list(
+      dom = "Bfrtip",
+      buttons = c("copy", "csv", "excel"),
+      pageLength = page_len,
+      scrollX = TRUE,
+      columnDefs = column_defs,
+      rowCallback = row_callback
+    )
+  )
+}
+
+format_filtered_maf_table <- function(maf_obj) {
+  if (is.null(maf_obj) || nrow(maf_obj@data) == 0) {
+    return(NULL)
+  }
+
+  maf_export_columns <- c(
+    "Hugo_Symbol", "Chromosome", "Start_Position", "End_Position",
+    "Variant_Classification", "Variant_Type", "Reference_Allele",
+    "Tumor_Seq_Allele1", "Tumor_Seq_Allele2", "dbSNP_RS",
+    "Tumor_Sample_Barcode", "Matched_Norm_Sample_Barcode",
+    "HGVSc", "HGVSp", "t_depth", "t_ref_count", "t_alt_count",
+    "n_depth", "n_ref_count", "n_alt_count", "Gene", "Feature",
+    "Consequence", "cDNA_position", "CDS_position", "Protein_position",
+    "Amino_acids", "Codons", "SYMBOL", "SIFT", "PolyPhen", "set"
+  )
+
+  export_df <- maf_obj@data %>%
+    as.data.frame() %>%
+    select(any_of(maf_export_columns)) %>%
+    {
+      if ("set" %in% names(.)) {
+        mutate(., caller_count = vapply(set, compute_caller_count, integer(1)))
+      } else {
+        mutate(., caller_count = NA_integer_)
+      }
+    } %>%
+    mutate(across(
+      where(is.character),
+      ~ ifelse(nchar(.) > 32000, substr(., 1, 32000), .)
+    ))
+
+  export_df
+}
+
+collapsible_table <- function(
+  df,
+  title = "Show table",
+  page_len = 10,
+  description = NULL,
+  highlight_high_snv_rows = FALSE,
+  highlight_intersection_set_rows = FALSE,
+  highlight_caller_count_rows = FALSE
+) {
+  body_children <- list()
+
+  if (!is.null(description) && nzchar(description)) {
+    body_children <- append(
+      body_children,
+      list(tags$p(HTML(description), class = "table-collapse-note"))
+    )
+  }
+
+  body_children <- append(body_children, list(make_dt(
+    df,
+    page_len = page_len,
+    highlight_high_snv_rows = highlight_high_snv_rows,
+    highlight_intersection_set_rows = highlight_intersection_set_rows,
+    highlight_caller_count_rows = highlight_caller_count_rows
+  )))
+
+  htmltools::browsable(
+    tags$details(
+      class = "table-collapse",
+      open = NA,
+      tags$summary(class = "table-collapse-summary", title),
+      do.call(tags$div, c(list(class = "table-collapse-body"), body_children))
+    )
+  )
+}
+
+extract_damaging_mutations <- function(maf_obj) {
+  if (is.null(maf_obj) || nrow(maf_obj@data) == 0) {
+    return(NULL)
+  }
+
+  damaging <- maf_obj@data %>%
+    mutate(
+      is_damaging = (Variant_Classification %in% c(
+        "Frame_Shift_Del", "Frame_Shift_Ins", "Nonstop_Mutation",
+        "Nonsense_Mutation", "Splice_Site", "Translation_Start_Site"
+      )) |
+        grepl("deleterious", SIFT, ignore.case = TRUE) |
+        grepl("probably_damaging|possibly_damaging", PolyPhen, ignore.case = TRUE)
+    ) %>%
+    filter(is_damaging) %>%
+    select(any_of(c(
+      "Tumor_Sample_Barcode", "Hugo_Symbol", "Chromosome", "Start_Position", "End_Position",
+      "Variant_Classification", "Variant_Type", "HGVSc", "HGVSp", "SIFT", "PolyPhen",
+      "dbSNP_RS", "t_depth", "t_alt_count", "FILTER", "set"
+    ))) %>%
+    mutate(caller_count = vapply(set, compute_caller_count, integer(1))) %>%
+    distinct()
+
+  if (nrow(damaging) == 0) NULL else damaging
+}
+```
+
+```{r load-data}
+#| include: false
+
+maf_raw <- data.table::fread(
+  params$maf,
+  sep = "\t", quote = "", skip = "Hugo_Symbol",
+  data.table = FALSE, showProgress = FALSE
+)
+required_cols <- c(
+  "Hugo_Symbol", "Tumor_Sample_Barcode", "Variant_Classification",
+  "t_depth", "FILTER", "set"
+)
+missing_cols <- setdiff(required_cols, names(maf_raw))
+if (length(missing_cols)) {
+  stop("MAF is missing required columns: ", paste(missing_cols, collapse = ", "))
+}
+
+maf_pass <- maf_raw[
+  !is.na(maf_raw$t_depth) & maf_raw$t_depth >= 10 & maf_raw$FILTER == "PASS", ,
+  drop = FALSE
+]
+
+# maftools stops when no non-synonymous variant is left. That is a valid result
+# here; any other error is a real problem and must fail the render.
+maf_filt <- if (nrow(maf_pass) > 0) {
+  tryCatch(
+    maftools::read.maf(maf = maf_pass, verbose = FALSE),
+    error = function(e) {
+      if (grepl("No non-synonymous mutations found", conditionMessage(e), fixed = TRUE)) {
+        NULL
+      } else {
+        stop(e)
+      }
+    }
+  )
+} else {
+  NULL
+}
+has_data <- !is.null(maf_filt)
+dam <- extract_damaging_mutations(maf_filt)
+no_data_msg <- "No non-synonymous variants passed the filter (t_depth >= 10 and FILTER == PASS)."
+caller_note <- sprintf(
+  "Caller count is derived from <code>set</code> (hyphen-delimited callers); <code>Intersection</code> means all %d callers. Rows are shaded when 3, 4, or 5 or more callers agree.",
+  N_CALLERS
+)
+```
+
+::: {.report-inputs}
+
+| Input | Value |
+|---|---|
+| Merged MAF | <code>`r htmltools::htmlEscape(params$maf)`</code> |
+| Callers | `r paste(CALLERS, collapse = ", ")` |
+| Genome | `r params$genome` |
+| Filter | <code>t_depth &gt;= 10 and FILTER == PASS</code> |
+
+:::
+
+Summaries, tables and oncoplots below use **non-synonymous** variants that pass the filter. maftools sets aside silent, intronic, UTR and intergenic variants when it loads a MAF. The caller-agreement charts count every variant that passes the filter.
+
+---
+
+## Cohort Overview
+
+```{r summary-cards}
+#| results: asis
+cat('<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">')
+cat(card(length(unique(maf_raw$Tumor_Sample_Barcode)), "Tumor samples"))
+cat(card(format(nrow(maf_raw), big.mark = ","), "Variants in MAF"))
+cat(card(format(nrow(maf_pass), big.mark = ","), "Passing filter"))
+cat(card(format(if (has_data) nrow(maf_filt@data) else 0L, big.mark = ","), "Non-synonymous, passing"))
+cat(card(format(if (has_data) length(unique(maf_filt@data$Hugo_Symbol)) else 0L, big.mark = ","), "Mutated genes"))
+cat("</div>")
+```
+
+### Caller agreement
+
+How many of the `r N_CALLERS` callers reported each passing variant, and how many passing variants each caller reported.
+
+```{r caller-agreement}
+if (nrow(maf_pass) > 0) {
+  set_values <- as.character(maf_pass$set)
+  set_values[is.na(set_values)] <- ""
+  set_levels <- unique(set_values)
+  set_lookup <- setNames(lapply(set_levels, callers_in_set), set_levels)
+  caller_sets <- set_lookup[set_values]
+
+  agreement_df <- data.frame(n_callers = lengths(caller_sets)) %>%
+    filter(n_callers > 0) %>%
+    count(n_callers, name = "Variants") %>%
+    mutate(Label = factor(n_callers, levels = seq_len(max(N_CALLERS, max(n_callers)))))
+
+  per_caller_df <- data.frame(Caller = unlist(caller_sets, use.names = FALSE)) %>%
+    count(Caller, name = "Variants") %>%
+    arrange(desc(Variants))
+
+  p_agree <- plot_ly(
+    agreement_df,
+    x = ~Label, y = ~Variants, type = "bar",
+    marker = list(color = PAL_ACCENT),
+    hovertemplate = "Called by %{x} caller(s): %{y:,} variants<extra></extra>"
+  ) %>%
+    layout(
+      title = list(text = "Variants by number of callers", x = 0.02, font = list(size = 15)),
+      xaxis = list(title = "Number of callers", type = "category"),
+      yaxis = list(title = "Variants", gridcolor = "#e9ecef"),
+      margin = list(l = 60, r = 20, t = 50, b = 50)
+    )
+
+  p_caller <- plot_ly(
+    per_caller_df,
+    x = ~Caller, y = ~Variants, type = "bar",
+    marker = list(color = "#62b79d"),
+    hovertemplate = "%{x}: %{y:,} variants<extra></extra>"
+  ) %>%
+    layout(
+      title = list(text = "Variants per caller", x = 0.02, font = list(size = 15)),
+      xaxis = list(title = "", categoryorder = "array", categoryarray = per_caller_df$Caller),
+      yaxis = list(title = "Variants", gridcolor = "#e9ecef"),
+      margin = list(l = 60, r = 20, t = 50, b = 50)
+    )
+
+  htmltools::browsable(bslib::layout_columns(
+    col_widths = c(6, 6), gap = "1rem",
+    plot_card(p_agree), plot_card(p_caller)
+  ))
+} else {
+  cat("No variants passed the filter.")
+}
+```
+
+---
+
+## Mutation Overview
+
+```{r burden-cards}
+#| results: asis
+if (has_data) {
+  cat('<div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">')
+  cat(card(length(unique(maf_filt@data$Tumor_Sample_Barcode)), "Samples with variants"))
+  cat(card(round(median(maf_filt@variants.per.sample$Variants), 1), "Median variants / sample"))
+  cat("</div>")
+} else {
+  cat(no_data_msg)
+}
+```
+
+```{r burden-plot}
+if (has_data) {
+  vps <- maf_filt@variants.per.sample %>%
+    as.data.frame() %>%
+    arrange(desc(Variants))
+  p_burden <- plot_ly(
+    vps,
+    x = ~Tumor_Sample_Barcode, y = ~Variants, type = "bar",
+    marker = list(color = PAL_ACCENT),
+    hovertemplate = "<b>%{x}</b><br>Variants: %{y}<extra></extra>"
+  ) %>%
+    layout(
+      title = list(text = "Non-synonymous variants per sample", x = 0.02, font = list(size = 15)),
+      xaxis = list(
+        title = "", tickangle = -40,
+        ticktext = short_label(as.character(vps$Tumor_Sample_Barcode)),
+        tickvals = vps$Tumor_Sample_Barcode,
+        categoryorder = "array", categoryarray = vps$Tumor_Sample_Barcode
+      ),
+      yaxis = list(title = "Variant count", gridcolor = "#e9ecef"),
+      margin = list(l = 60, r = 20, t = 50, b = 90)
+    )
+  htmltools::browsable(plot_card(p_burden))
+}
+```
+
+---
+
+## maftools Summary
+
+```{r maf-summary}
+if (has_data) {
+  maftools::plotmafSummary(
+    maf = maf_filt, rmOutlier = TRUE, addStat = "median",
+    dashboard = TRUE, titvRaw = FALSE
+  )
+} else {
+  cat(no_data_msg)
+}
+```
+
+---
+
+## Sample Summary
+
+```{r sample-summary}
+if (has_data) {
+  sample_summary <- maftools::getSampleSummary(maf_filt) %>% as.data.frame()
+  if (all(c("Tumor_Sample_Barcode", "total") %in% names(sample_summary))) {
+    sample_summary <- sample_summary %>% select(Tumor_Sample_Barcode, total, everything())
+  }
+  collapsible_table(sample_summary, title = "Show sample summary table", page_len = 15)
+} else {
+  cat(no_data_msg)
+}
+```
+
+---
+
+## Filtered MAF Table
+
+```{r filtered-maf-table}
+if (has_data) {
+  collapsible_table(
+    format_filtered_maf_table(maf_filt),
+    title = "Show filtered MAF table",
+    page_len = 25,
+    description = paste(
+      "Non-synonymous variants where t_depth >= 10 and FILTER == PASS.",
+      caller_note
+    ),
+    highlight_caller_count_rows = TRUE
+  )
+} else {
+  cat(no_data_msg)
+}
+```
+
+---
+
+## Top Mutated Genes
+
+```{r gene-summary}
+if (has_data) {
+  collapsible_table(
+    head(maftools::getGeneSummary(maf_filt) %>% as.data.frame(), 50),
+    title = "Show top mutated genes table"
+  )
+} else {
+  cat(no_data_msg)
+}
+```
+
+```{r top-genes-oncoplot}
+#| fig-width: 14
+#| fig-height: 9
+if (has_data) {
+  top_genes <- maftools::getGeneSummary(maf_filt) %>%
+    as.data.frame() %>%
+    pull(Hugo_Symbol) %>%
+    unique() %>%
+    head(20)
+
+  top_oncomat <- tryCatch(createoncomat(maf_filt, genes = top_genes), error = function(e) NULL)
+
+  if (has_oncomat(top_oncomat)) {
+    draw_oncoplot(top_oncomat)
+  } else {
+    cat("An oncoplot could not be drawn for this cohort (too few genes or samples).")
+  }
+}
+```
+
+---
+
+## Variant Classification
+
+```{r vc-summary}
+if (has_data) {
+  vc <- maf_filt@data %>%
+    group_by(Variant_Classification) %>%
+    summarise(Count = n(), .groups = "drop") %>%
+    arrange(desc(Count))
+  collapsible_table(vc, title = "Show variant classification table")
+} else {
+  cat(no_data_msg)
+}
+```
+
+---
+
+## FDA Oncopanel
+
+Non-synonymous passing variants in genes from the FDA oncology panel list. This is a human gene list, so the section is skipped for other genomes.
+
+```{r oncopanel}
+#| fig-width: 15
+#| fig-height: 12
+if (!IS_HUMAN) {
+  cat(sprintf("Skipped: genome `%s` is not human.", params$genome))
+} else if (has_data) {
+  oncopanel_mat <- tryCatch(createoncomat(maf_filt, genes = FDA_ONCOPANEL), error = function(e) NULL)
+  if (has_oncomat(oncopanel_mat)) {
+    draw_oncoplot(oncopanel_mat)
+  } else {
+    cat("No FDA oncopanel genes are mutated in this cohort.")
+  }
+} else {
+  cat(no_data_msg)
+}
+```
+
+---
+
+## Damaging Mutations
+
+```{r damaging}
+if (has_data && !is.null(dam)) {
+  collapsible_table(
+    dam,
+    title = "Show damaging mutations table",
+    page_len = 20,
+    description = paste(
+      "<strong>High-impact somatic mutations</strong> (frameshift, nonsense, nonstop, splice site, translation start site) or predicted damaging (SIFT deleterious / PolyPhen damaging).",
+      caller_note
+    ),
+    highlight_caller_count_rows = TRUE
+  )
+} else if (has_data) {
+  cat("No high-impact or predicted-damaging mutations found.")
+} else {
+  cat(no_data_msg)
+}
+```
+
+```{=html}
+<p class="report-back-to-top"><a class="report-back-to-top-button" href="#">Back to top</a></p>
+<footer class="site-footer">
+  <p><strong>XAVIER</strong> — eXome Analysis and Variant explorER</p>
+  <nav class="footer-links" aria-label="Project links">
+    <a href="https://github.com/CCBR/XAVIER" target="_blank" rel="noopener noreferrer">XAVIER on GitHub</a>
+    <a href="https://ccbr.github.io/XAVIER" target="_blank" rel="noopener noreferrer">XAVIER Documentation</a>
+    <a href="https://github.com/CCBR" target="_blank" rel="noopener noreferrer">CCBR on GitHub</a>
+  </nav>
+</footer>
+```

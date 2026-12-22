@@ -114,7 +114,7 @@ rule strelka:
         basedir = BASEDIR,
         ver_strelka = config['tools']['strelka']['version'],
         rname = 'strelka',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     envmodules:
         config['tools']['strelka']['modname'],
         config['tools']['gatk3']['modname'],
@@ -177,7 +177,7 @@ rule strelka_filter:
         ver_gatk = config['tools']['gatk4']['version'],
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'strelka_filter',
-        set_tmp = set_tmp()
+        set_tmp = lambda w: set_tmp()
     threads: 4
     envmodules:
         config['tools']['gatk4']['modname'],
@@ -230,7 +230,7 @@ rule mutect_paired:
         dbsnp_cosmic = config['references']['DBSNP_COSMIC'],
         ver_mutect = config['tools']['mutect']['version'],
         rname = 'mutect',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     envmodules:
         config['tools']['mutect']['modname']
     container:
@@ -271,7 +271,7 @@ rule mutect_filter:
         ver_gatk = config['tools']['gatk4']['version'],
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'mutect_filter',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     threads: 4
     envmodules:
         config['tools']['gatk4']['modname'],
@@ -359,7 +359,7 @@ rule vardict_filter:
         ver_gatk = config['tools']['gatk4']['version'],
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'vardict',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     threads: 4
     envmodules:
         config['tools']['bcftools']['modname'],
@@ -409,7 +409,7 @@ rule varscan_paired:
         tumorsample = '{samples}',
         ver_varscan = config['tools']['varscan']['version'],
         rname = 'varscan',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     threads: 4
     envmodules:
         config['tools']['varscan']['modname'],
@@ -470,7 +470,7 @@ rule varscan_filter:
         ver_gatk = config['tools']['gatk4']['version'],
         ver_bcftools = config['tools']['bcftools']['version'],
         rname = 'varscan_filter',
-        set_tmp = set_tmp(),
+        set_tmp = lambda w: set_tmp(),
     threads: 4
     envmodules:
         config['tools']['varscan']['modname'],
